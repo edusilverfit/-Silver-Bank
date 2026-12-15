@@ -61,5 +61,11 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Install temporary frontend test tooling
+        run: npm install --no-save --package-lock=false vitest @testing-library/react @testing-library/jest-dom jsdom
+
+      - name: Run frontend tests
+        run: npx vitest run --config vitest.config.ts
+
       - name: Build frontend
         run: npm run build
