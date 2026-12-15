@@ -24,7 +24,11 @@ jest.doMock("../config/prisma.js", () => ({
 }));
 
 const { prisma } = require("../config/prisma.js");
-const { getOrCreateVirtualCards } = require("./virtualCardService.js");
+const {
+  getOrCreateVirtualCards,
+  blockVirtualCard,
+  unblockVirtualCard,
+} = require("./virtualCardService.js");
 
 const mockedPrisma = prisma as {
   user: {
@@ -151,4 +155,101 @@ describe("virtualCardService", () => {
 
     expect(cards.every((card) => card.tier === "DIAMOND")).toBe(true);
   });
+
+  test("lança erro quando o usuário não existe", async () => {
+    mockedPrisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(getOrCreateVirtualCards(userId)).rejects.toThrow(
+      "Usuário não encontrado.",
+    );
+  });
+
+  test("mantém Classic quando usuário ainda não possui contas", async () => {
+    mockedPrisma.user.findUnique.mockImplementation((...args: unknown[]) => {
+      const query = args[0] as { select?: { accounts?: unknown } };
+      if (query.select?.accounts) {
+        return Promise.resolve({
+          name: "Cliente Silver",
+          createdAt: new Date("2020-01-01T00:00:00.000Z"),
+          accounts: [],
+        });
+      }
+      return Promise.resolve({ name: "Cliente Silver" });
+    });
+
+    const cards = (await getOrCreateVirtualCards(userId)) as TestVirtualCard[];
+
+    expect(cards.every((card) => card.tier === "CLASSIC")).toBe(true);
+    expect(mockedPrisma.transaction.findMany).not.toHaveBeenCalled();
+  });
+
+  test("reutiliza cartões existentes quando a categoria não mudou", async () => {
+    configureUser(new Date("2024-01-01T12:00:00.000Z"), 120000);
+    mockedPrisma.transaction.findMany.mockResolvedValue(makeTransactions(3));
+    const debit = { id: "debit-1", modality: "DEBIT", tier: "DIAMOND" };
+    const prepaid = { id: "prepaid-1", modality: "PREPAID", tier: "DIAMOND" };
+    mockedPrisma.virtualCard.findUnique
+      .mockResolvedValueOnce(debit)
+      .mockResolvedValueOnce(prepaid);
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(cards).toEqual([debit, prepaid]);
+    expect(mockedPrisma.virtualCard.create).not.toHaveBeenCalled();
+    expect(mockedPrisma.virtualCard.update).not.toHaveBeenCalled();
+  });
+
+  test("atualiza cartões existentes quando a categoria muda", async () => {
+    configureUser(new Date("2024-01-01T12:00:00.000Z"), 1000);
+    mockedPrisma.transaction.findMany.mockResolvedValue(makeTransactions(3));
+    mockedPrisma.virtualCard.findUnique
+      .mockResolvedValueOnce({ id: "debit-1", tier: "GOLD" })
+      .mockResolvedValueOnce({ id: "prepaid-1", tier: "GOLD" });
+    mockedPrisma.virtualCard.update.mockResolvedValue({
+      id: "updated-card",
+      tier: "CLASSIC",
+    });
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(mockedPrisma.virtualCard.update).toHaveBeenCalledTimes(2);
+    expect(cards.every((card) => card.tier === "CLASSIC")).toBe(true);
+  });
+
+  test("bloqueia o cartão de débito do usuário", async () => {
+    configureUser(new Date("2026-11-01T12:00:00.000Z"), 1000);
+    mockedPrisma.transaction.findMany.mockResolvedValue([]);
+    mockedPrisma.virtualCard.update.mockResolvedValue({
+      id: "debit-1",
+      status: "BLOCKED",
+    });
+
+    await blockVirtualCard(userId);
+
+    expect(mockedPrisma.virtualCard.update).toHaveBeenCalledWith({
+      where: {
+        userId_modality: { userId, modality: "DEBIT" },
+      },
+      data: { status: "BLOCKED" },
+    });
+  });
+
+  test("desbloqueia o cartão de débito do usuário", async () => {
+    configureUser(new Date("2026-11-01T12:00:00.000Z"), 1000);
+    mockedPrisma.transaction.findMany.mockResolvedValue([]);
+    mockedPrisma.virtualCard.update.mockResolvedValue({
+      id: "debit-1",
+      status: "ACTIVE",
+    });
+
+    await unblockVirtualCard(userId);
+
+    expect(mockedPrisma.virtualCard.update).toHaveBeenCalledWith({
+      where: {
+        userId_modality: { userId, modality: "DEBIT" },
+      },
+      data: { status: "ACTIVE" },
+    });
+  });
+
 });
