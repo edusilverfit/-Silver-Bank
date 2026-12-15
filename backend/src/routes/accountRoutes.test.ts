@@ -574,4 +574,75 @@ describe("accountRoutes", () => {
     expect(notificationMock).toHaveBeenCalledTimes(2);
   });
 
+
+  test("evita depósito duplicado quando duas requisições concorrem com a mesma chave", async () => {
+    let firstTransaction: Promise<unknown> | undefined;
+    let transactionCalls = 0;
+    let persistedRecord: unknown = null;
+
+    prismaMock.idempotencyRecord.findUnique.mockImplementation(async () => persistedRecord);
+    txMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1000,
+    });
+    txMock.account.update.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1100,
+    });
+    txMock.transaction.create.mockResolvedValue({
+      id: "transaction-race-1",
+      amount: "100",
+    });
+    txMock.idempotencyRecord.create.mockImplementation(async (args: unknown) => {
+      persistedRecord = (args as { data: unknown }).data;
+      return {};
+    });
+
+    prismaMock.$transaction.mockImplementation((...args: unknown[]) => {
+      transactionCalls += 1;
+      if (transactionCalls === 1) {
+        const callback = args[0] as (tx: typeof txMock) => Promise<unknown>;
+        firstTransaction = callback(txMock);
+        return firstTransaction;
+      }
+
+      return (async () => {
+        await firstTransaction;
+        throw Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
+      })();
+    });
+
+    const app = createApp();
+    const sendDeposit = () => request(app)
+      .post("/deposit")
+      .set("Idempotency-Key", "deposit-race-0001")
+      .send({ amount: "100" });
+
+    const [firstResponse, concurrentResponse] = await Promise.all([
+      sendDeposit(),
+      sendDeposit(),
+    ]);
+
+    expect(firstResponse.status).toBe(201);
+    expect(concurrentResponse.status).toBe(201);
+    expect(concurrentResponse.body).toEqual(firstResponse.body);
+    expect(transactionCalls).toBe(2);
+    expect(txMock.account.update).toHaveBeenCalledTimes(1);
+    expect(txMock.transaction.create).toHaveBeenCalledTimes(1);
+    expect(txMock.idempotencyRecord.create).toHaveBeenCalledTimes(1);
+  });
+
+  test("rejeita Pix com valor numérico fora do limite finito", async () => {
+    const response = await request(createApp())
+      .post("/pix")
+      .set("Idempotency-Key", "pix-overflow-0001")
+      .send({ key: "destino@example.com", amount: "9".repeat(400) });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Informe um valor válido.");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
 });
