@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - test/full-project-coverage
+      - test/full-project-coverage-clean
   pull_request:
     branches:
       - main
