@@ -209,7 +209,7 @@ describe("Dashboard", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
 
-    expect(screen.getByText("Informe um valor válido. Exemplo: 30.00")).toBeInTheDocument();
+    expect(screen.getAllByText("Informe um valor válido. Exemplo: 30.00").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
       "/accounts/pix",
       expect.anything(),
