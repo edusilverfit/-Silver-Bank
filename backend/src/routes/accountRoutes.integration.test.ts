@@ -22,7 +22,7 @@ describe("accountRoutes - PostgreSQL integration", () => {
   before(async () => {
     process.env.JWT_SECRET = jwtSecret;
     token = jwt.sign(
-      { sub: integrationUserId },
+      { sub: integrationUserId, tokenVersion: 0 },
       jwtSecret,
       {
         algorithm: "HS256",
@@ -45,6 +45,7 @@ describe("accountRoutes - PostgreSQL integration", () => {
   });
 
   beforeEach(async () => {
+    await prisma.user.update({ where: { id: integrationUserId }, data: { tokenVersion: 0 } });
     await prisma.idempotencyRecord.deleteMany({ where: { userId: integrationUserId } });
     await prisma.notification.deleteMany({ where: { userId: integrationUserId } });
     await prisma.transaction.deleteMany({
@@ -89,6 +90,23 @@ describe("accountRoutes - PostgreSQL integration", () => {
     await prisma.user.delete({ where: { id: "financial-concurrency-recipient" } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: integrationUserId } }).catch(() => undefined);
     await prisma.$disconnect();
+  });
+
+
+  it("invalida sessões existentes quando a versão do token do usuário muda", async () => {
+    const app = createApp();
+
+    await prisma.user.update({
+      where: { id: integrationUserId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+
+    const response = await request(app)
+      .get("/balance")
+      .set("Authorization", `Bearer ${token}`);
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.message, "Sessão inválida ou expirada. Faça login novamente.");
   });
 
   it("impede duas contas para o mesmo usuário em criações simultâneas", async () => {
