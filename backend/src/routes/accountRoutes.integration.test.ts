@@ -114,5 +114,26 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
     assert.equal(transactions.length, 1);
     assert.equal(records.length, 1);
     assert.deepEqual(records[0].response, firstResponse.body);
+
+    const replayResponse = await sendDeposit();
+    assert.equal(replayResponse.status, 201);
+    assert.deepEqual(replayResponse.body, firstResponse.body);
+
+    const conflictingResponse = await request(app)
+      .post("/deposit")
+      .set("Authorization", `Bearer ${token}`)
+      .set("Idempotency-Key", idempotencyKey)
+      .send({ amount: "200.00" });
+
+    assert.equal(conflictingResponse.status, 409);
+
+    const finalAccount = await prisma.account.findUnique({
+      where: { accountNumber: "99887766" },
+    });
+    const finalTransactions = await prisma.transaction.count({
+      where: { toAccount: { userId: integrationUserId }, type: "DEPOSIT" },
+    });
+    assert.equal(finalAccount?.balance.toString(), "1125");
+    assert.equal(finalTransactions, 1);
   });
 });
