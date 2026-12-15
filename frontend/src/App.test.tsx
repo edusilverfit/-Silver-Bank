@@ -71,7 +71,7 @@ describe("App navigation", () => {
     expect(screen.getByText("Acesse sua conta")).toBeInTheDocument();
   });
 
-  test("acompanha mudanças de rota pelo histórico do navegador", () => {
+  test("acompanha mudanças de rota pelo histórico do navegador", async () => {
     render(<App />);
 
     await act(async () => {
