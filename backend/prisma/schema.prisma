@@ -47,6 +47,25 @@ enum SecurityActivityType {
   LOGOUT
 }
 
+enum VirtualCardStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum VirtualCardModality {
+  DEBIT
+  CREDIT
+  PREPAID
+}
+
+enum VirtualCardTier {
+  CLASSIC
+  GOLD
+  PLATINUM
+  BLACK
+  DIAMOND
+}
+
 // Usuários do Silver Bank
 model User {
   id        String   @id @default(uuid())
@@ -60,12 +79,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   notifications Notification[]
   securityActivities SecurityActivity[]
-  virtualCard VirtualCard?
-}
-
-enum VirtualCardStatus {
-  ACTIVE
-  BLOCKED
+  virtualCards VirtualCard[]
 }
 
 // Contas bancárias
@@ -152,17 +166,22 @@ model SecurityActivity {
   @@index([userId, createdAt])
 }
 
-// Cartão virtual demonstrativo do usuário
+// Cartões virtuais do usuário
 model VirtualCard {
-  id           String            @id @default(uuid())
+  id           String               @id @default(uuid())
   lastFour     String
   holderName   String
   expiryMonth  Int
   expiryYear   Int
-  status       VirtualCardStatus @default(ACTIVE)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
+  status       VirtualCardStatus   @default(ACTIVE)
+  modality     VirtualCardModality @default(DEBIT)
+  tier         VirtualCardTier     @default(CLASSIC)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
 
-  userId       String             @unique
-  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, modality])
+  @@index([userId])
 }
