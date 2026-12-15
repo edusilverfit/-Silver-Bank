@@ -7,33 +7,46 @@ import {
   test,
 } from "@jest/globals";
 
-jest.mock("../config/prisma.js", () => ({
+jest.doMock("../config/prisma.js", () => ({
   prisma: {
     user: {
-      findUnique: jest.fn(),
+      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     },
     transaction: {
-      findMany: jest.fn(),
+      findMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     },
     virtualCard: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
+      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+      update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     },
   },
 }));
 
-import { prisma } from "../config/prisma.js";
-import { getOrCreateVirtualCards } from "./virtualCardService.js";
+const { prisma } = require("../config/prisma.js");
+const { getOrCreateVirtualCards } = require("./virtualCardService.js");
 
-const mockedPrisma = prisma as unknown as {
-  user: { findUnique: jest.Mock };
-  transaction: { findMany: jest.Mock };
-  virtualCard: {
-    findUnique: jest.Mock;
-    create: jest.Mock;
-    update: jest.Mock;
+const mockedPrisma = prisma as {
+  user: {
+    findUnique: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
   };
+  transaction: {
+    findMany: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+  };
+  virtualCard: {
+    findUnique: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+    create: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+    update: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+  };
+};
+
+type TestVirtualCard = {
+  id: string;
+  modality: string;
+  tier: string;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 const userId = "user-123";
@@ -91,7 +104,9 @@ describe("virtualCardService", () => {
     configureUser(new Date("2026-11-01T12:00:00.000Z"), 1000);
     mockedPrisma.transaction.findMany.mockResolvedValue([]);
 
-    const cards = await getOrCreateVirtualCards(userId);
+    const cards = (await getOrCreateVirtualCards(
+      userId,
+    )) as TestVirtualCard[];
 
     expect(cards).toHaveLength(2);
     expect(cards.map((card) => card.modality)).toEqual(["DEBIT", "PREPAID"]);
@@ -104,7 +119,9 @@ describe("virtualCardService", () => {
       makeTransactions(2),
     );
 
-    const cards = await getOrCreateVirtualCards(userId);
+    const cards = (await getOrCreateVirtualCards(
+      userId,
+    )) as TestVirtualCard[];
 
     expect(cards.every((card) => card.tier === "CLASSIC")).toBe(true);
   });
@@ -115,7 +132,9 @@ describe("virtualCardService", () => {
       makeTransactions(3),
     );
 
-    const cards = await getOrCreateVirtualCards(userId);
+    const cards = (await getOrCreateVirtualCards(
+      userId,
+    )) as TestVirtualCard[];
 
     expect(cards.every((card) => card.tier === "PLATINUM")).toBe(true);
   });
@@ -126,7 +145,9 @@ describe("virtualCardService", () => {
       makeTransactions(3),
     );
 
-    const cards = await getOrCreateVirtualCards(userId);
+    const cards = (await getOrCreateVirtualCards(
+      userId,
+    )) as TestVirtualCard[];
 
     expect(cards.every((card) => card.tier === "DIAMOND")).toBe(true);
   });
