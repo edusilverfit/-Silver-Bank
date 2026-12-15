@@ -1,0 +1,3 @@
+-- Baseline migration marker.
+-- The CI workflow creates the baseline schema from the main branch schema
+-- before marking this migration as applied.
