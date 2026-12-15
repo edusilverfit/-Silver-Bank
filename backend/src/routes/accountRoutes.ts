@@ -68,6 +68,26 @@ router.post("/", authMiddleware, async (req: AuthRequest, res) => {
       account,
     });
   } catch (error) {
+    if (
+      error !== null &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2002" &&
+      "meta" in error &&
+      error.meta !== null &&
+      typeof error.meta === "object" &&
+      "target" in error.meta &&
+      (
+        (Array.isArray(error.meta.target) && error.meta.target.includes("userId")) ||
+        (typeof error.meta.target === "string" && error.meta.target.includes("userId"))
+      )
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Este usuário já possui uma conta bancária.",
+      });
+    }
+
     console.error("Erro ao criar conta:", error);
 
     return res.status(500).json({
