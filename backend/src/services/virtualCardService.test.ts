@@ -1,0 +1,133 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test,
+} from "@jest/globals";
+
+jest.mock("../config/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: jest.fn(),
+    },
+    transaction: {
+      findMany: jest.fn(),
+    },
+    virtualCard: {
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+  },
+}));
+
+import { prisma } from "../config/prisma.js";
+import { getOrCreateVirtualCards } from "./virtualCardService.js";
+
+const mockedPrisma = prisma as unknown as {
+  user: { findUnique: jest.Mock };
+  transaction: { findMany: jest.Mock };
+  virtualCard: {
+    findUnique: jest.Mock;
+    create: jest.Mock;
+    update: jest.Mock;
+  };
+};
+
+const userId = "user-123";
+const accountId = "account-123";
+
+function configureUser(createdAt: Date, balance: number) {
+  mockedPrisma.user.findUnique.mockImplementation((args: {
+    select?: { accounts?: unknown };
+  }) => {
+    if (args.select?.accounts) {
+      return Promise.resolve({
+        name: "Cliente Silver",
+        createdAt,
+        accounts: [{ id: accountId, balance }],
+      });
+    }
+
+    return Promise.resolve({ name: "Cliente Silver" });
+  });
+}
+
+function makeTransactions(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    amount: 0,
+    fromAccountId: null,
+    toAccountId: accountId,
+    createdAt: new Date("2026-10-01T12:00:00.000Z"),
+    id: `transaction-${index}`,
+  }));
+}
+
+describe("virtualCardService", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
+
+    mockedPrisma.virtualCard.findUnique.mockResolvedValue(null);
+    mockedPrisma.virtualCard.create.mockImplementation(
+      (args: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          id: `card-${String(args.data.modality).toLowerCase()}`,
+          ...args.data,
+          status: "ACTIVE",
+          createdAt: new Date("2026-12-15T12:00:00.000Z"),
+          updatedAt: new Date("2026-12-15T12:00:00.000Z"),
+        }),
+    );
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("cria automaticamente cartões de débito e pré-pago", async () => {
+    configureUser(new Date("2026-11-01T12:00:00.000Z"), 1000);
+    mockedPrisma.transaction.findMany.mockResolvedValue([]);
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(cards).toHaveLength(2);
+    expect(cards.map((card) => card.modality)).toEqual(["DEBIT", "PREPAID"]);
+    expect(mockedPrisma.virtualCard.create).toHaveBeenCalledTimes(2);
+  });
+
+  test("mantém a categoria Classic quando há menos de três transações", async () => {
+    configureUser(new Date("2020-01-01T12:00:00.000Z"), 150000);
+    mockedPrisma.transaction.findMany.mockResolvedValue(
+      makeTransactions(2),
+    );
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(cards.every((card) => card.tier === "CLASSIC")).toBe(true);
+  });
+
+  test("limita a categoria pelo tempo de relacionamento", async () => {
+    configureUser(new Date("2026-06-15T12:00:00.000Z"), 60000);
+    mockedPrisma.transaction.findMany.mockResolvedValue(
+      makeTransactions(3),
+    );
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(cards.every((card) => card.tier === "PLATINUM")).toBe(true);
+  });
+
+  test("atribui Diamante quando saldo, relacionamento e movimentação atendem aos critérios", async () => {
+    configureUser(new Date("2024-01-01T12:00:00.000Z"), 120000);
+    mockedPrisma.transaction.findMany.mockResolvedValue(
+      makeTransactions(3),
+    );
+
+    const cards = await getOrCreateVirtualCards(userId);
+
+    expect(cards.every((card) => card.tier === "DIAMOND")).toBe(true);
+  });
+});
