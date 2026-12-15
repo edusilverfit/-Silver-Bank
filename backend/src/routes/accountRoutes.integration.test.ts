@@ -11,7 +11,7 @@ jest.doMock("../middlewares/authMiddleware.js", () => ({
     _res: unknown,
     next: () => void,
   ) => {
-    req.userId = integrationUserId;
+    req.userId = "idempotency-integration-user";
     next();
   },
 }));
