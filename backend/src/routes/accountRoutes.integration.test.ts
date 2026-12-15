@@ -168,6 +168,18 @@ describe("accountRoutes - PostgreSQL integration", () => {
     assert.equal(finalTransactions, 1);
   });
 
+  it("rejeita saldo negativo diretamente no PostgreSQL", async () => {
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Account" SET "balance" = -0.01 WHERE "accountNumber" = '99887766'`,
+    );
+
+    const account = await prisma.account.findUnique({
+      where: { accountNumber: "99887766" },
+    });
+
+    assert.equal(account?.balance.toString(), "1000");
+  });
+
   it("impede saques simultâneos que excedem o saldo e nunca permite saldo negativo", async () => {
     const app = createApp();
     const sendWithdrawal = (key: string) =>

@@ -345,6 +345,10 @@ describe("Dashboard", () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão geral");
 
+    await waitFor(() => {
+      expect(screen.getByLabelText("Nome completo")).toHaveValue("Cliente Silver");
+    });
+
     fireEvent.change(screen.getByLabelText("Nome completo"), {
       target: { value: "Cliente Atualizado" },
     });
