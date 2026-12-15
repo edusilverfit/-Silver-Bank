@@ -61,6 +61,11 @@ jobs:
       - name: Apply database migrations
         run: npm run migrate:deploy
 
+      - name: Set up Node.js 24 for Prisma ESM integration tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.9.0
+
       - name: Run PostgreSQL integration tests
         run: npm run test:integration
 
