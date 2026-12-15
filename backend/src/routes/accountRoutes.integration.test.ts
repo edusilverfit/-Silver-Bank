@@ -16,7 +16,7 @@ function createApp() {
   return app;
 }
 
-describe("accountRoutes - PostgreSQL idempotency integration", () => {
+describe("accountRoutes - PostgreSQL integration", () => {
   let token: string;
 
   before(async () => {
@@ -79,6 +79,27 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
     await prisma.account.deleteMany({ where: { userId: integrationUserId } });
     await prisma.user.delete({ where: { id: integrationUserId } }).catch(() => undefined);
     await prisma.$disconnect();
+  });
+
+  it("impede duas contas para o mesmo usuário em criações simultâneas", async () => {
+    await prisma.account.deleteMany({ where: { userId: integrationUserId } });
+
+    const app = createApp();
+    const createAccount = () =>
+      request(app)
+        .post("/")
+        .set("Authorization", `Bearer ${token}`)
+        .send({});
+
+    const responses = await Promise.all([createAccount(), createAccount()]);
+    const statuses = responses.map((response) => response.status).sort();
+
+    assert.deepEqual(statuses, [201, 409]);
+
+    const accounts = await prisma.account.findMany({
+      where: { userId: integrationUserId },
+    });
+    assert.equal(accounts.length, 1);
   });
 
   it("persiste apenas um depósito quando duas requisições simultâneas usam a mesma chave", async () => {
