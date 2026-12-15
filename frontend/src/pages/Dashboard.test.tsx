@@ -142,4 +142,110 @@ describe("Dashboard", () => {
 
     expect(onLogout).toHaveBeenCalledTimes(1);
   });
+
+  test("valida valor de depósito antes de chamar a API", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Valor da operação"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Depositar" }));
+
+    expect(screen.getByText("Informe um valor válido. Exemplo: 150.00")).toBeInTheDocument();
+    expect(mockedApiRequest).not.toHaveBeenCalledWith(
+      "/accounts/deposit",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  test("realiza depósito e atualiza o dashboard", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Valor da operação"), {
+      target: { value: "150.00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Depositar" }));
+
+    expect(await screen.findByText("Depósito realizado com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/accounts/deposit",
+      {
+        method: "POST",
+        body: JSON.stringify({ amount: "150.00" }),
+      },
+      "test-token",
+    );
+  });
+
+  test("rejeita transferência quando o número da conta está incompleto", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Valor da transferência"), {
+      target: { value: "50.00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
+
+    expect(screen.getByText("Informe um número de conta válido com 8 dígitos.")).toBeInTheDocument();
+    expect(mockedApiRequest).not.toHaveBeenCalledWith(
+      "/accounts/transfer",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  test("valida chave e valor antes de enviar Pix", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Chave Pix"), {
+      target: { value: "destino@example.com" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Valor do Pix")[0], {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
+
+    expect(screen.getByText("Informe um valor válido. Exemplo: 30.00")).toBeInTheDocument();
+    expect(mockedApiRequest).not.toHaveBeenCalledWith(
+      "/accounts/pix",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  test("valida campos obrigatórios do perfil", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Nome completo"), {
+      target: { value: " " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(screen.getByText("Preencha todos os campos.")).toBeInTheDocument();
+    expect(mockedApiRequest).not.toHaveBeenCalledWith(
+      "/auth/profile",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  test("valida campos obrigatórios ao alterar senha", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
+
+    expect(screen.getByText("Preencha todos os campos de senha.")).toBeInTheDocument();
+    expect(mockedApiRequest).not.toHaveBeenCalledWith(
+      "/auth/change-password",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
 });
