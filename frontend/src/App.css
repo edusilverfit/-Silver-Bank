@@ -3184,3 +3184,45 @@ footer {
     padding: 38px 24px;
   }
 }
+
+
+/* Botão de criação de conta no login */
+.register-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.register-link p {
+  margin: 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.register-link button {
+  width: 100%;
+  min-height: 46px;
+  padding: 13px 18px;
+  border: 1px solid #d4af37;
+  border-radius: 8px;
+  background: transparent;
+  color: #d4af37;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.register-link button:hover {
+  background: linear-gradient(135deg, #d4af37, #f0cc65);
+  color: #080808;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, 0.18);
+}
+
+.register-link button:focus-visible {
+  outline: 2px solid #f0cc65;
+  outline-offset: 3px;
+}
