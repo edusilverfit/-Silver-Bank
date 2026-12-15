@@ -52,10 +52,11 @@ jobs:
 
       - name: Prepare baseline database schema
         run: |
-          git fetch origin main --depth=1
-          git show origin/main:backend/prisma/schema.prisma > /tmp/silver-bank-baseline.prisma
+          git fetch origin f73282428bfdc778bbb0dd50fc763c8ff95d751c --depth=1
+          git show FETCH_HEAD:backend/prisma/schema.prisma > /tmp/silver-bank-baseline.prisma
           npx prisma migrate diff --from-empty --to-schema /tmp/silver-bank-baseline.prisma --script --config prisma7.config.ts > /tmp/silver-bank-baseline.sql
           npx prisma db execute --file /tmp/silver-bank-baseline.sql --config prisma7.config.ts
+          npx prisma migrate resolve --applied 0_init --config prisma7.config.ts
 
       - name: Apply database migrations
         run: npm run migrate:deploy
