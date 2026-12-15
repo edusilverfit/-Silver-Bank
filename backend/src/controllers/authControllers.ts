@@ -383,6 +383,7 @@ export async function changePassword(
       },
       data: {
         password: hashedPassword,
+        tokenVersion: { increment: 1 },
       },
     });
 
@@ -611,6 +612,7 @@ export async function resetPassword(
         },
         data: {
           password: hashedPassword,
+          tokenVersion: { increment: 1 },
         },
       });
     });
