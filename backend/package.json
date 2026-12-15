@@ -7,7 +7,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate --config prisma7.config.ts && tsc",
     "start": "node dist/src/server.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:coverage": "jest --coverage --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -27,7 +28,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@swc/core": "^1.15.33",
+    "@swc/core": "1.15.33",
     "@swc/jest": "^0.2.39",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
