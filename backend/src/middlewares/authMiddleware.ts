@@ -1,11 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
+import { prisma } from "../config/prisma.js";
 
 export interface AuthRequest extends Request {
   userId?: string;
 }
 
-export function authMiddleware(
+export async function authMiddleware(
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -49,6 +50,22 @@ export function authMiddleware(
       return res.status(401).json({
         success: false,
         message: "Token de autenticação inválido.",
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.sub },
+      select: { tokenVersion: true },
+    });
+
+    if (
+      !user ||
+      typeof decoded.tokenVersion !== "number" ||
+      decoded.tokenVersion !== user.tokenVersion
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Sessão inválida ou expirada. Faça login novamente.",
       });
     }
 
