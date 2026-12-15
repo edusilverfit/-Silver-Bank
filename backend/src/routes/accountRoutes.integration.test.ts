@@ -180,6 +180,35 @@ describe("accountRoutes - PostgreSQL integration", () => {
     assert.equal(account?.balance.toString(), "1000");
   });
 
+  it("rejeita valores de transação zerados ou negativos diretamente no PostgreSQL", async () => {
+    const account = await prisma.account.findUniqueOrThrow({
+      where: { accountNumber: "99887766" },
+    });
+
+    const transaction = await prisma.transaction.create({
+      data: {
+        type: "DEPOSIT",
+        status: "COMPLETED",
+        amount: "10.00",
+        description: "Teste de integridade do valor",
+        toAccountId: account.id,
+      },
+    });
+
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Transaction" SET "amount" = 0 WHERE "id" = ${transaction.id}`,
+    );
+    await assert.rejects(
+      prisma.$executeRaw`UPDATE "Transaction" SET "amount" = -1 WHERE "id" = ${transaction.id}`,
+    );
+
+    const persistedTransaction = await prisma.transaction.findUniqueOrThrow({
+      where: { id: transaction.id },
+    });
+
+    assert.equal(persistedTransaction.amount.toString(), "10");
+  });
+
   it("impede saques simultâneos que excedem o saldo e nunca permite saldo negativo", async () => {
     const app = createApp();
     const sendWithdrawal = (key: string) =>
