@@ -1,0 +1,3 @@
+-- Baseline migration marker.
+-- The CI workflow creates the pre-idempotency schema before marking this
+-- migration as applied. Subsequent migrations are then applied normally.
