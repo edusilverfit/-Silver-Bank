@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 import { apiRequest } from "./services/api";
@@ -74,9 +74,11 @@ describe("App navigation", () => {
   test("acompanha mudanças de rota pelo histórico do navegador", () => {
     render(<App />);
 
-    window.history.pushState({}, "", "/forgot-password");
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    await act(async () => {
+      window.history.pushState({}, "", "/forgot-password");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
 
-    expect(screen.getByText("Recuperação de senha")).toBeInTheDocument();
+    expect(await screen.findByText("Recuperação de senha")).toBeInTheDocument();
   });
 });
