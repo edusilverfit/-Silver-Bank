@@ -6,6 +6,7 @@ on:
       - main
       - test/full-project-coverage
       - test/full-project-coverage-clean
+      - fix/prisma7-esm-integration-test
   pull_request:
     branches:
       - main
