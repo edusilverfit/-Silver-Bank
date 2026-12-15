@@ -31,5 +31,15 @@ module.exports = {
     "**/?(*.)+(spec|test).ts",
   ],
 
+  collectCoverageFrom: [
+    "src/**/*.ts",
+    "!src/**/*.test.ts",
+    "!src/server.ts",
+    "!src/prisma.ts",
+  ],
+
+  coverageDirectory: "coverage",
+  coverageReporters: ["text", "lcov"],
+
   clearMocks: true,
 };
