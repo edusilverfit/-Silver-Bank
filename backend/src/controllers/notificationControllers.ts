@@ -1,5 +1,5 @@
 import { Response } from "express";
-import type { AuthRequest } from "./middlewares/authMiddleware.js";
+import type { AuthRequest } from "../middlewares/authMiddleware.js"
 import {
   getNotifications,
   markNotificationAsRead,

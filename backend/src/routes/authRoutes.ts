@@ -3,7 +3,7 @@ import { Router } from "express";
 import {
   authMiddleware,
   type AuthRequest,
-} from "../controllers/middlewares/authMiddleware.js";
+} from "../middlewares/authMiddleware.js"
 
 import {
   register,

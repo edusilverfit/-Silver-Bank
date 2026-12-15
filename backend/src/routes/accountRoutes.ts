@@ -3,10 +3,7 @@ import { randomInt } from "node:crypto";
 import PDFDocument from "pdfkit";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../config/prisma.js";
-import {
-  authMiddleware,
-  type AuthRequest,
-} from "../controllers/middlewares/authMiddleware.js";
+import { authMiddleware, AuthRequest } from "../middlewares/authMiddleware.js";
 import { validateDeposit } from "../utils/deposit.js";
 import { validateWithdraw } from "../utils/withdraw.js";
 import { validateTransfer } from "../utils/transfer.js";

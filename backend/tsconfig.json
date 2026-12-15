@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "es6",
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "ignoreDeprecations": "6.0",

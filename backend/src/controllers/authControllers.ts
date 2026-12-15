@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../config/prisma.js";
 
 import { randomBytes, createHash } from "node:crypto";
-import { sendPasswordResetEmail } from "./services/emailServices.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
 
 import { NotificationType } from "../../generated/prisma/client.js";
 import { createNotification } from "../services/notificationService.js";

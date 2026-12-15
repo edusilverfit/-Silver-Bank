@@ -1,5 +1,7 @@
 import { Router } from "express";
-import { authMiddleware } from "../controllers/middlewares/authMiddleware.js";
+import {
+    authMiddleware
+} from "../middlewares/authMiddleware";
 import { listSecurityActivities } from "../controllers/securityActivityController.js";
 
 const router = Router();

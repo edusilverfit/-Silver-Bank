@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { sendTestEmail } from "./controllers/services/emailServices.js";
+import { sendTestEmail } from "./services/emailService.js";
 
 async function testEmail() {
   try {

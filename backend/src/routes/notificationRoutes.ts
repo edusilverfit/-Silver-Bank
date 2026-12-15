@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { authMiddleware } from "../controllers/middlewares/authMiddleware.js";
+import {
+  authMiddleware,
+  type AuthRequest,
+} from "../middlewares/authMiddleware.js"
 
 import {
   listNotifications,
