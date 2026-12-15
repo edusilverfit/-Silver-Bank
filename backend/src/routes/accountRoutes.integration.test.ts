@@ -77,6 +77,16 @@ describe("accountRoutes - PostgreSQL integration", () => {
       },
     });
     await prisma.account.deleteMany({ where: { userId: integrationUserId } });
+    await prisma.transaction.deleteMany({
+      where: {
+        OR: [
+          { fromAccount: { userId: "financial-concurrency-recipient" } },
+          { toAccount: { userId: "financial-concurrency-recipient" } },
+        ],
+      },
+    });
+    await prisma.account.deleteMany({ where: { userId: "financial-concurrency-recipient" } });
+    await prisma.user.delete({ where: { id: "financial-concurrency-recipient" } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: integrationUserId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
