@@ -63,7 +63,7 @@ const activeCard = {
 };
 
 describe("Dashboard", () => {
-  let currentCard: typeof activeCard | { ...typeof activeCard; status: "BLOCKED" };
+  let currentCard: Omit<typeof activeCard, "status"> & { status: "ACTIVE" | "BLOCKED" };
 
   beforeEach(() => {
     localStorage.setItem("silver_token", "test-token");
