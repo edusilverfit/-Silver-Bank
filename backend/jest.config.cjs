@@ -36,6 +36,7 @@ module.exports = {
     "!src/**/*.test.ts",
     "!src/server.ts",
     "!src/prisma.ts",
+    "!src/testEmail.ts",
   ],
 
   coverageDirectory: "coverage",
