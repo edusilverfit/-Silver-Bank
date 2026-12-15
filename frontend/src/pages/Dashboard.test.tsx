@@ -184,7 +184,7 @@ describe("Dashboard", () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão geral");
 
-    fireEvent.change(screen.getByLabelText("Valor da transferência"), {
+    fireEvent.change(screen.getAllByLabelText("Valor da transferência")[0], {
       target: { value: "50.00" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
