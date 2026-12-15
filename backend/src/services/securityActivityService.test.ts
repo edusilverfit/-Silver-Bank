@@ -22,7 +22,7 @@ const {
 } = require("./securityActivityService.js") as typeof import("./securityActivityService.js");
 
 describe("securityActivityService", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); });
 
   test("registra uma atividade de segurança", async () => {
     const activity = { id: "activity-1", type: SecurityActivityType.LOGIN };
