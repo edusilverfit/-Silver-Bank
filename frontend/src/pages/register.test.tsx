@@ -46,7 +46,7 @@ describe("Register", () => {
   test("impede cadastro com senha menor que oito caracteres", () => {
     render(<Register onBack={vi.fn()} onSuccess={vi.fn()} />);
     fillForm("1234567", "1234567");
-    fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+    fireEvent.submit(screen.getByRole("button", { name: "Criar minha conta" }).closest("form")!);
 
     expect(screen.getByText("A senha precisa ter pelo menos 8 caracteres.")).toBeInTheDocument();
     expect(mockedApiRequest).not.toHaveBeenCalled();
