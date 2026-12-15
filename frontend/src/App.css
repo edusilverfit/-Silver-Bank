@@ -3141,6 +3141,7 @@ footer {
   position: absolute;
   right: 5px;
   top: 50%;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
