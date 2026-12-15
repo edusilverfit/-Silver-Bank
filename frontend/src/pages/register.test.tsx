@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Register from "./register";
 import { apiRequest } from "../services/api";
@@ -54,23 +54,29 @@ describe("Register", () => {
 
   test("envia dados válidos e informa sucesso", async () => {
     mockedApiRequest.mockResolvedValue({ message: "Cadastro concluído!" });
-    render(<Register onBack={vi.fn()} onSuccess={vi.fn()} />);
+    const onSuccess = vi.fn();
+    render(<Register onBack={vi.fn()} onSuccess={onSuccess} />);
 
     fillForm("senha-segura", "senha-segura");
-    fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
-
-    await waitFor(() => {
-      expect(mockedApiRequest).toHaveBeenCalledWith("/auth/register", {
-        method: "POST",
-        body: JSON.stringify({
-          name: "Cliente Silver",
-          email: "cliente@example.com",
-          password: "senha-segura",
-        }),
-      });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+      await Promise.resolve();
     });
 
-    expect(await screen.findByText("Cadastro concluído!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        name: "Cliente Silver",
+        email: "cliente@example.com",
+        password: "senha-segura",
+      }),
+    });
+    expect(screen.getByText("Cadastro concluído!")).toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
   test("aciona onBack", () => {
