@@ -157,4 +157,111 @@ describe("accountRoutes - PostgreSQL integration", () => {
     assert.equal(finalAccount?.balance.toString(), "1125");
     assert.equal(finalTransactions, 1);
   });
+
+  it("impede saques simultâneos que excedem o saldo e nunca permite saldo negativo", async () => {
+    const app = createApp();
+    const sendWithdrawal = (key: string) =>
+      request(app)
+        .post("/withdraw")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Idempotency-Key", key)
+        .send({ amount: "700.00" });
+
+    const responses = await Promise.all([
+      sendWithdrawal("postgres-race-withdraw-0001"),
+      sendWithdrawal("postgres-race-withdraw-0002"),
+    ]);
+
+    assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+
+    const account = await prisma.account.findUnique({
+      where: { accountNumber: "99887766" },
+    });
+    const withdrawals = await prisma.transaction.findMany({
+      where: {
+        fromAccount: { userId: integrationUserId },
+        type: "WITHDRAWAL",
+        status: "COMPLETED",
+      },
+    });
+
+    assert.equal(account?.balance.toString(), "300");
+    assert.equal(withdrawals.length, 1);
+    assert.ok(Number(account?.balance) >= 0);
+  });
+
+  it("impede transferências simultâneas que excedem o saldo e mantém os saldos consistentes", async () => {
+    const recipientUserId = "financial-concurrency-recipient";
+    await prisma.user.upsert({
+      where: { id: recipientUserId },
+      update: {},
+      create: {
+        id: recipientUserId,
+        name: "Concurrency Recipient",
+        email: "financial-concurrency-recipient@silverbank.test",
+        password: "integration-test-password",
+      },
+    });
+
+    await prisma.transaction.deleteMany({
+      where: {
+        OR: [
+          { fromAccount: { userId: recipientUserId } },
+          { toAccount: { userId: recipientUserId } },
+        ],
+      },
+    });
+    await prisma.account.deleteMany({ where: { userId: recipientUserId } });
+    await prisma.account.create({
+      data: {
+        userId: recipientUserId,
+        accountNumber: "88776655",
+        balance: "0.00",
+      },
+    });
+
+    const app = createApp();
+    const sendTransfer = (key: string) =>
+      request(app)
+        .post("/transfer")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Idempotency-Key", key)
+        .send({ destinationAccount: "88776655", amount: "700.00" });
+
+    const responses = await Promise.all([
+      sendTransfer("postgres-race-transfer-0001"),
+      sendTransfer("postgres-race-transfer-0002"),
+    ]);
+
+    assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+
+    const [origin, destination, transfers] = await Promise.all([
+      prisma.account.findUnique({ where: { accountNumber: "99887766" } }),
+      prisma.account.findUnique({ where: { accountNumber: "88776655" } }),
+      prisma.transaction.findMany({
+        where: {
+          fromAccount: { userId: integrationUserId },
+          toAccount: { userId: recipientUserId },
+          type: "TRANSFER",
+          status: "COMPLETED",
+        },
+      }),
+    ]);
+
+    assert.equal(origin?.balance.toString(), "300");
+    assert.equal(destination?.balance.toString(), "700");
+    assert.equal(transfers.length, 1);
+    assert.ok(Number(origin?.balance) >= 0);
+
+    await prisma.transaction.deleteMany({
+      where: {
+        OR: [
+          { fromAccount: { userId: recipientUserId } },
+          { toAccount: { userId: recipientUserId } },
+        ],
+      },
+    });
+    await prisma.account.deleteMany({ where: { userId: recipientUserId } });
+    await prisma.user.delete({ where: { id: recipientUserId } });
+  });
 });
