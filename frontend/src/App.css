@@ -2975,3 +2975,146 @@ footer {
   font-size: 14px;
   text-align: center;
 }
+
+/* Ajustes de espaçamento e controles */
+.financial-summary {
+  gap: 30px;
+}
+
+.summary-card {
+  min-width: 0;
+  padding: 28px;
+}
+
+.forgot-password-link {
+  align-self: flex-end;
+  width: fit-content;
+  margin-top: -12px;
+  margin-bottom: 20px;
+  padding: 6px 0;
+  line-height: 1.5;
+}
+
+.operation-card > button,
+.transfer-card > button,
+.pix-card > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 2px;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #d4af37, #f0cc65);
+  color: #080808;
+  border: 1px solid #d4af37;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.operation-card > button:hover:not(:disabled),
+.transfer-card > button:hover:not(:disabled),
+.pix-card > button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f0cc65, #d4af37);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, 0.2);
+}
+
+.operation-card > button:disabled,
+.transfer-card > button:disabled,
+.pix-card > button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.statement-section label {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 14px 18px 0;
+  color: #aaa;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.statement-section select {
+  min-width: 180px;
+  padding: 11px 38px 11px 13px;
+  background: linear-gradient(145deg, #191919, #101010);
+  color: #e8dfc5;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 8px;
+  outline: none;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.statement-section select:focus {
+  border-color: #d4af37;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
+}
+
+.transaction-search {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  max-width: 620px;
+}
+
+.transaction-search input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding-right: 15px;
+}
+
+.transaction-search button {
+  flex: 0 0 auto;
+  min-width: 125px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #d4af37, #f0cc65);
+  color: #080808;
+  border: 1px solid #d4af37;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.transaction-search button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(212, 175, 55, 0.2);
+}
+
+@media (max-width: 600px) {
+  .financial-summary {
+    gap: 16px;
+  }
+
+  .summary-card {
+    padding: 22px;
+  }
+
+  .transaction-search {
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  .transaction-search button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .statement-section select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
