@@ -6,10 +6,7 @@ import {
   unblockCard,
 } from "../controllers/VirtualCardController.js";
 
-import {
-  authMiddleware,
-  type AuthRequest,
-} from "../middlewares/authMiddleware";
+import { authMiddleware } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
