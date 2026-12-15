@@ -50,6 +50,13 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate --config prisma7.config.ts
 
+      - name: Prepare baseline database schema
+        run: |
+          git fetch origin main --depth=1
+          git show origin/main:backend/prisma/schema.prisma > /tmp/silver-bank-baseline.prisma
+          npx prisma migrate diff --from-empty --to-schema-datamodel /tmp/silver-bank-baseline.prisma --script --config prisma7.config.ts > /tmp/silver-bank-baseline.sql
+          npx prisma db execute --file /tmp/silver-bank-baseline.sql --config prisma7.config.ts
+
       - name: Apply database migrations
         run: npm run migrate:deploy
 
