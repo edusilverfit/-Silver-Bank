@@ -40,10 +40,9 @@ const userId = "user-123";
 const accountId = "account-123";
 
 function configureUser(createdAt: Date, balance: number) {
-  mockedPrisma.user.findUnique.mockImplementation((args: {
-    select?: { accounts?: unknown };
-  }) => {
-    if (args.select?.accounts) {
+  mockedPrisma.user.findUnique.mockImplementation((...args: unknown[]) => {
+    const query = args[0] as { select?: { accounts?: unknown } };
+    if (query.select?.accounts) {
       return Promise.resolve({
         name: "Cliente Silver",
         createdAt,
@@ -72,16 +71,16 @@ describe("virtualCardService", () => {
     jest.setSystemTime(new Date("2026-12-15T12:00:00.000Z"));
 
     mockedPrisma.virtualCard.findUnique.mockResolvedValue(null);
-    mockedPrisma.virtualCard.create.mockImplementation(
-      (args: { data: Record<string, unknown> }) =>
-        Promise.resolve({
-          id: `card-${String(args.data.modality).toLowerCase()}`,
-          ...args.data,
+    mockedPrisma.virtualCard.create.mockImplementation((...args: unknown[]) => {
+      const query = args[0] as { data: Record<string, unknown> };
+      return Promise.resolve({
+          id: `card-${String(query.data.modality).toLowerCase()}`,
+          ...query.data,
           status: "ACTIVE",
           createdAt: new Date("2026-12-15T12:00:00.000Z"),
           updatedAt: new Date("2026-12-15T12:00:00.000Z"),
-        }),
-    );
+        });
+    });
   });
 
   afterEach(() => {
