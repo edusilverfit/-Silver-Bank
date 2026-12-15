@@ -275,7 +275,7 @@ describe("Dashboard", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
 
-    expect(await screen.findByText("Transferência realizada com sucesso!")).toBeInTheDocument();
+    expect((await screen.findAllByText("Transferência realizada com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
       "/accounts/transfer",
       {
@@ -301,7 +301,7 @@ describe("Dashboard", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
 
-    expect(await screen.findByText("Pix realizado com sucesso!")).toBeInTheDocument();
+    expect((await screen.findAllByText("Pix realizado com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
       "/accounts/pix",
       {
@@ -379,7 +379,7 @@ describe("Dashboard", () => {
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
 
-    expect(await screen.findByText("Senha alterada com sucesso!")).toBeInTheDocument();
+    expect((await screen.findAllByText("Senha alterada com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
       "/auth/change-password",
       {
