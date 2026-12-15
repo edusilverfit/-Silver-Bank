@@ -12,13 +12,13 @@ authRouter.post("/echo", (req, res) => {
   res.status(200).json({ received: req.body });
 });
 
-jest.doMock("./routes/healthRoutes.js", () => ({ default: healthRouter }));
-jest.doMock("./routes/databaseRoutes.js", () => ({ default: express.Router() }));
-jest.doMock("./routes/authRoutes.js", () => ({ default: authRouter }));
-jest.doMock("./routes/accountRoutes.js", () => ({ default: express.Router() }));
-jest.doMock("./routes/notificationRoutes.js", () => ({ default: express.Router() }));
-jest.doMock("./routes/securityActivityRoutes.js", () => ({ default: express.Router() }));
-jest.doMock("./routes/virtualCardRoutes.js", () => ({ default: express.Router() }));
+jest.doMock("./routes/healthRoutes.js", () => ({ __esModule: true, default: healthRouter }));
+jest.doMock("./routes/databaseRoutes.js", () => ({ __esModule: true, default: express.Router() }));
+jest.doMock("./routes/authRoutes.js", () => ({ __esModule: true, default: authRouter }));
+jest.doMock("./routes/accountRoutes.js", () => ({ __esModule: true, default: express.Router() }));
+jest.doMock("./routes/notificationRoutes.js", () => ({ __esModule: true, default: express.Router() }));
+jest.doMock("./routes/securityActivityRoutes.js", () => ({ __esModule: true, default: express.Router() }));
+jest.doMock("./routes/virtualCardRoutes.js", () => ({ __esModule: true, default: express.Router() }));
 jest.doMock("express-rate-limit", () => ({
   __esModule: true,
   default: () => (_req: unknown, _res: unknown, next: () => void) => next(),
