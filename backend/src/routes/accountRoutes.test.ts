@@ -578,9 +578,22 @@ describe("accountRoutes", () => {
   test("evita depósito duplicado quando duas requisições concorrem com a mesma chave", async () => {
     let firstTransaction: Promise<unknown> | undefined;
     let transactionCalls = 0;
+    let precheckCalls = 0;
+    let releasePrechecks!: () => void;
+    const bothPrechecks = new Promise<void>((resolve) => {
+      releasePrechecks = resolve;
+    });
     let persistedRecord: unknown = null;
 
-    prismaMock.idempotencyRecord.findUnique.mockImplementation(async () => persistedRecord);
+    prismaMock.idempotencyRecord.findUnique.mockImplementation(async () => {
+      precheckCalls += 1;
+      if (precheckCalls <= 2) {
+        if (precheckCalls === 2) releasePrechecks();
+        await bothPrechecks;
+        return null;
+      }
+      return persistedRecord;
+    });
     txMock.account.findFirst.mockResolvedValue({
       id: "account-1",
       accountNumber: "12345678",
