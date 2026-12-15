@@ -10,7 +10,7 @@
     "test": "jest --runInBand",
     "test:coverage": "jest --coverage --runInBand --testPathIgnorePatterns=accountRoutes.integration.test.ts",
     "migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",
-    "test:integration": "jest --runInBand src/routes/accountRoutes.integration.test.ts"
+    "test:integration": "node --import tsx --test src/routes/accountRoutes.integration.test.ts"
   },
   "keywords": [],
   "author": "",
