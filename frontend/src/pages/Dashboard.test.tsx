@@ -69,7 +69,7 @@ describe("Dashboard", () => {
     localStorage.setItem("silver_token", "test-token");
     currentCard = { ...activeCard };
     mockedApiRequest.mockReset();
-    mockedApiRequest.mockImplementation(async (path: string) => {
+    mockedApiRequest.mockImplementation(async (path: string, options?: RequestInit) => {
       if (path === "/accounts") return { account };
       if (path.startsWith("/accounts/statement")) {
         return {
@@ -77,7 +77,21 @@ describe("Dashboard", () => {
           pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
         };
       }
+      if (path === "/accounts/pix-keys" && options?.method === "POST") {
+        return { message: "Chave Pix cadastrada com sucesso!" };
+      }
       if (path === "/accounts/pix-keys") return { pixKeys: [] };
+      if (path === "/accounts/transfer") {
+        return { message: "Transferência realizada com sucesso!" };
+      }
+      if (path === "/accounts/pix") return { message: "Pix realizado com sucesso!" };
+      if (path === "/auth/profile") {
+        return { user: { ...user, name: "Cliente Atualizado" }, message: "Perfil atualizado com sucesso!" };
+      }
+      if (path === "/auth/change-password") {
+        return { message: "Senha alterada com sucesso!" };
+      }
+      if (path === "/notifications/read-all") return {};
       if (path === "/auth/me") return { user };
       if (path === "/notifications") {
         return { notifications: [notification], unreadCount: 1 };
@@ -246,6 +260,151 @@ describe("Dashboard", () => {
       expect.anything(),
       expect.anything(),
     );
+  });
+
+
+  test("realiza transferência bancária e atualiza a conta", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getAllByLabelText("Conta de destino")[0], {
+      target: { value: "87654321" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Valor da transferência")[0], {
+      target: { value: "50.00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
+
+    expect(await screen.findByText("Transferência realizada com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/accounts/transfer",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          accountNumber: "87654321",
+          amount: "50.00",
+        }),
+      },
+      "test-token",
+    );
+  });
+
+  test("realiza Pix com chave e valor válidos", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getAllByLabelText("Chave Pix")[0], {
+      target: { value: "destino@example.com" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Valor do Pix")[0], {
+      target: { value: "30.00" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
+
+    expect(await screen.findByText("Pix realizado com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/accounts/pix",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          key: "destino@example.com",
+          amount: "30.00",
+        }),
+      },
+      "test-token",
+    );
+  });
+
+  test("cadastra uma nova chave Pix", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Tipo da chave"), {
+      target: { value: "EMAIL" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Digite sua chave Pix"), {
+      target: { value: "cliente@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar chave" }));
+
+    expect(await screen.findByText("Chave Pix cadastrada com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/accounts/pix-keys",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          type: "EMAIL",
+          key: "cliente@example.com",
+        }),
+      },
+      "test-token",
+    );
+  });
+
+  test("atualiza perfil com dados válidos", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getByLabelText("Nome completo"), {
+      target: { value: "Cliente Atualizado" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    expect(await screen.findByText("Perfil atualizado com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/auth/profile",
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          name: "Cliente Atualizado",
+          email: "cliente@example.com",
+        }),
+      },
+      "test-token",
+    );
+  });
+
+  test("altera senha quando os campos são válidos", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    fireEvent.change(screen.getAllByLabelText("Senha atual")[0], {
+      target: { value: "senha-atual" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Nova senha")[0], {
+      target: { value: "senha-nova-segura" },
+    });
+    fireEvent.change(screen.getAllByLabelText("Confirmar nova senha")[0], {
+      target: { value: "senha-nova-segura" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
+
+    expect(await screen.findByText("Senha alterada com sucesso!")).toBeInTheDocument();
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      "/auth/change-password",
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          currentPassword: "senha-atual",
+          newPassword: "senha-nova-segura",
+        }),
+      },
+      "test-token",
+    );
+  });
+
+  test("marca todas as notificações como lidas", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Notificações, 1 não lidas" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Marcar todas como lidas" }));
+
+    await waitFor(() => {
+      expect(mockedApiRequest).toHaveBeenCalledWith(
+        "/notifications/read-all",
+        { method: "PATCH" },
+        "test-token",
+      );
+    });
   });
 
 });
