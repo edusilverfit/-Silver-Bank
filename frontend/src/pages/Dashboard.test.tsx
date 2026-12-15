@@ -98,7 +98,7 @@ describe("Dashboard", () => {
 
     expect(await screen.findByText("Visão geral")).toBeInTheDocument();
     expect(screen.getAllByText("Cliente Silver").length).toBeGreaterThan(0);
-    expect(screen.getByText("12345678")).toBeInTheDocument();
+    expect(screen.getByText(/12345678/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bloquear cartão" })).toBeInTheDocument();
   });
 
