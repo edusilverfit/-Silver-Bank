@@ -102,7 +102,8 @@ describe("accountRoutes - PostgreSQL integration", () => {
     });
 
     const response = await request(app)
-      .get("/balance")
+      .post("/")
+      .send({})
       .set("Authorization", `Bearer ${token}`);
 
     assert.equal(response.status, 401);
