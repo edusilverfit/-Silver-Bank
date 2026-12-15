@@ -10,6 +10,12 @@ import { validateTransfer } from "../utils/transfer.js";
 import { validatePix } from "../utils/pix.js";
 import { NotificationType } from "../../generated/prisma/client.js";
 import { createNotification } from "../services/notificationService.js";
+import {
+  createIdempotencyContext,
+  replayIdempotentResponse,
+  saveIdempotencyResponse,
+  type IdempotencyContext,
+} from "../utils/idempotency.js";
 
 
 
@@ -118,6 +124,8 @@ router.get("/", authMiddleware, async (req: AuthRequest, res) => {
 
 // REALIZAR DEPÓSITO
 router.post("/deposit", authMiddleware, async (req: AuthRequest, res) => {
+  let idempotencyContext: IdempotencyContext | null = null;
+
   try {
     if (!req.userId) {
       return res.status(401).json({
@@ -139,6 +147,12 @@ router.post("/deposit", authMiddleware, async (req: AuthRequest, res) => {
     message: "Informe um valor válido para o depósito.",
   });
 }
+
+    idempotencyContext = createIdempotencyContext(req, req.userId, "DEPOSIT", { amount });
+    if (!idempotencyContext) {
+      return res.status(400).json({ success: false, message: "Informe um cabeçalho Idempotency-Key válido." });
+    }
+    if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
 
     // Executa as operações em uma transação do banco
     const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
@@ -177,10 +191,22 @@ router.post("/deposit", authMiddleware, async (req: AuthRequest, res) => {
         },
       });
 
-      return {
-        account: updatedAccount,
-        transaction,
+      const response = {
+        success: true,
+        message: "Depósito realizado com sucesso!",
+        deposit: {
+          amount: transaction.amount,
+          transactionId: transaction.id,
+        },
+        account: {
+          accountNumber: updatedAccount.accountNumber,
+          balance: updatedAccount.balance.toString(),
+        },
       };
+
+      await saveIdempotencyResponse(tx, req.userId!, idempotencyContext!, 201, response);
+
+      return { account: updatedAccount, transaction, response };
     });
 
     // Criar notificação de depósito
@@ -203,20 +229,16 @@ try {
   console.error("Erro ao criar notificação de depósito:", notificationError);
 }
 
-    return res.status(201).json({
-      success: true,
-      message: "Depósito realizado com sucesso!",
-      deposit: {
-        amount: result.transaction.amount,
-        transactionId: result.transaction.id,
-      },
-      account: {
-        accountNumber: result.account.accountNumber,
-        balance: result.account.balance,
-      },
-    });
+    return res.status(201).json(result.response);
 
   } catch (error) {
+    if (idempotencyContext && req.userId) {
+      try {
+        if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
+      } catch (replayError) {
+        console.error("Erro ao recuperar resposta idempotente:", replayError);
+      }
+    }
     if (error instanceof Error && error.message === "ACCOUNT_NOT_FOUND") {
       return res.status(404).json({
         success: false,
@@ -702,6 +724,8 @@ const matchingTypes = allowedTypes.filter((type) => {
 
 // REALIZAR SAQUE
 router.post("/withdraw", authMiddleware, async (req: AuthRequest, res) => {
+  let idempotencyContext: IdempotencyContext | null = null;
+
   try {
     if (!req.userId) {
       return res.status(401).json({
@@ -724,6 +748,12 @@ router.post("/withdraw", authMiddleware, async (req: AuthRequest, res) => {
     message: "Informe um valor válido para o saque.",
   });
 }
+
+    idempotencyContext = createIdempotencyContext(req, req.userId, "WITHDRAWAL", { amount });
+    if (!idempotencyContext) {
+      return res.status(400).json({ success: false, message: "Informe um cabeçalho Idempotency-Key válido." });
+    }
+    if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
 
     const result = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
 
@@ -779,10 +809,22 @@ router.post("/withdraw", authMiddleware, async (req: AuthRequest, res) => {
         },
       });
 
-      return {
-        account: updatedAccount!,
-        transaction,
+      const response = {
+        success: true,
+        message: "Saque realizado com sucesso!",
+        withdrawal: {
+          amount: transaction.amount,
+          transactionId: transaction.id,
+        },
+        account: {
+          accountNumber: updatedAccount!.accountNumber,
+          balance: updatedAccount!.balance.toString(),
+        },
       };
+
+      await saveIdempotencyResponse(tx, req.userId!, idempotencyContext!, 201, response);
+
+      return { account: updatedAccount!, transaction, response };
     });
 
     // Criar notificação de saque
@@ -805,20 +847,16 @@ try {
   console.error("Erro ao criar notificação de saque:", notificationError);
 }
 
-    return res.status(201).json({
-      success: true,
-      message: "Saque realizado com sucesso!",
-      withdrawal: {
-        amount: result.transaction.amount,
-        transactionId: result.transaction.id,
-      },
-      account: {
-        accountNumber: result.account.accountNumber,
-        balance: result.account.balance,
-      },
-    });
+    return res.status(201).json(result.response);
 
   } catch (error) {
+    if (idempotencyContext && req.userId) {
+      try {
+        if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
+      } catch (replayError) {
+        console.error("Erro ao recuperar resposta idempotente:", replayError);
+      }
+    }
     if (error instanceof Error) {
       if (error.message === "ACCOUNT_NOT_FOUND") {
         return res.status(404).json({
@@ -1084,6 +1122,8 @@ try {
 
 // Enviar dinheiro via Pix
 router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
+  let idempotencyContext: IdempotencyContext | null = null;
+
   try {
     const { key, amount } = req.body;
 
@@ -1099,6 +1139,7 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
     if (
       typeof amount !== "string" ||
       !/^\d+(\.\d{1,2})?$/.test(amount) ||
+      !Number.isFinite(Number(amount)) ||
       Number(amount) <= 0
     ) {
       return res.status(400).json({
@@ -1106,6 +1147,12 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
         message: "Informe um valor válido.",
       });
     }
+
+    idempotencyContext = createIdempotencyContext(req, req.userId!, "PIX", { key: key.trim(), amount });
+    if (!idempotencyContext) {
+      return res.status(400).json({ success: false, message: "Informe um cabeçalho Idempotency-Key válido." });
+    }
+    if (await replayIdempotentResponse(req.userId!, idempotencyContext, res)) return;
 
     const result = await prisma.$transaction(async (tx) => {
       // Localizar conta de origem
@@ -1202,11 +1249,25 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
         },
       });
 
+      const response = {
+        success: true,
+        message: "Pix realizado com sucesso!",
+        pix: {
+          transactionId: transaction.id,
+          destinationAccount: destinationAccount.accountNumber,
+          amount,
+          balance: updatedAccount!.balance.toString(),
+        },
+      };
+
+      await saveIdempotencyResponse(tx, req.userId!, idempotencyContext!, 200, response);
+
       return {
         transactionId: transaction.id,
         balance: updatedAccount!.balance,
         destinationAccount: destinationAccount.accountNumber,
         destinationUserId: destinationAccount.userId,
+        response,
       };
     });
 
@@ -1234,18 +1295,16 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
       console.error("Erro ao criar notificação de Pix recebido:", error);
     });
 
-    return res.status(200).json({
-      success: true,
-      message: "Pix realizado com sucesso!",
-      pix: {
-        transactionId: result.transactionId,
-        destinationAccount: result.destinationAccount,
-        amount,
-        balance: result.balance,
-      },
-    });
+    return res.status(200).json(result.response);
 
   } catch (error) {
+    if (idempotencyContext && req.userId) {
+      try {
+        if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
+      } catch (replayError) {
+        console.error("Erro ao recuperar resposta idempotente:", replayError);
+      }
+    }
     console.error("Erro ao realizar Pix:", error);
 
     if (error instanceof Error) {
@@ -1288,6 +1347,8 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
 
 // Transferência entre contas
 router.post("/transfer", authMiddleware, async (req: AuthRequest, res) => {
+  let idempotencyContext: IdempotencyContext | null = null;
+
   try {
     const { destinationAccount, amount } = req.body;
 
@@ -1315,6 +1376,12 @@ router.post("/transfer", authMiddleware, async (req: AuthRequest, res) => {
         message: "Informe um valor válido. O limite é R$ 50.000,00.",
       });
     }
+
+    idempotencyContext = createIdempotencyContext(req, req.userId!, "TRANSFER", { destinationAccount, amount });
+    if (!idempotencyContext) {
+      return res.status(400).json({ success: false, message: "Informe um cabeçalho Idempotency-Key válido." });
+    }
+    if (await replayIdempotentResponse(req.userId!, idempotencyContext, res)) return;
 
     let result;
 
@@ -1405,11 +1472,25 @@ router.post("/transfer", authMiddleware, async (req: AuthRequest, res) => {
               throw new Error("ORIGIN_ACCOUNT_NOT_FOUND");
             }
 
+            const response = {
+              success: true,
+              message: "Transferência realizada com sucesso!",
+              transfer: {
+                transactionId: transaction.id,
+                destinationAccount: targetAccount.accountNumber,
+                amount,
+                balance: updatedAccount.balance.toString(),
+              },
+            };
+
+            await saveIdempotencyResponse(tx, req.userId!, idempotencyContext!, 200, response);
+
             return {
               transactionId: transaction.id,
               destinationAccount: targetAccount.accountNumber,
               balance: updatedAccount.balance,
               destinationUserId: targetAccount.userId,
+              response,
             };
           },
           {
@@ -1465,18 +1546,16 @@ router.post("/transfer", authMiddleware, async (req: AuthRequest, res) => {
       console.error("Erro ao criar notificação de transferência recebida:", error);
     });
 
-    return res.status(200).json({
-      success: true,
-      message: "Transferência realizada com sucesso!",
-      transfer: {
-        transactionId: result.transactionId,
-        destinationAccount: result.destinationAccount,
-        amount,
-        balance: result.balance,
-      },
-    });
+    return res.status(200).json(result.response);
 
   } catch (error) {
+    if (idempotencyContext && req.userId) {
+      try {
+        if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
+      } catch (replayError) {
+        console.error("Erro ao recuperar resposta idempotente:", replayError);
+      }
+    }
     console.error("Erro ao realizar transferência:", error);
 
     if (error instanceof Error) {

@@ -281,7 +281,7 @@ describe("Dashboard", () => {
       {
         method: "POST",
         body: JSON.stringify({
-          accountNumber: "87654321",
+          destinationAccount: "87654321",
           amount: "50.00",
         }),
       },

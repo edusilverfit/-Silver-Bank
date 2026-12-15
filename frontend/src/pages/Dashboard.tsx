@@ -800,7 +800,7 @@ async function handleChangePassword() {
         {
           method: "POST",
           body: JSON.stringify({
-            accountNumber: transferAccount,
+            destinationAccount: transferAccount,
             amount: transferAmount,
           }),
         },
