@@ -1,5 +1,5 @@
 import { Response } from "express";
-import type { AuthRequest } from "./middlewares/authMiddleware.js";
+import type { AuthRequest } from "../middlewares/authMiddleware.js";
 import { getSecurityActivities } from "../services/securityActivityService.js";
 
 export async function listSecurityActivities(
