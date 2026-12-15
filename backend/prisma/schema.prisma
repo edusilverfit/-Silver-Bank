@@ -80,6 +80,7 @@ model User {
   notifications Notification[]
   securityActivities SecurityActivity[]
   virtualCards VirtualCard[]
+  idempotencyRecords IdempotencyRecord[]
 }
 
 // Contas bancárias
@@ -184,4 +185,20 @@ model VirtualCard {
 
   @@unique([userId, modality])
   @@index([userId])
+}
+
+// Respostas de operações financeiras para garantir idempotência
+model IdempotencyRecord {
+  id          String   @id @default(uuid())
+  key         String
+  fingerprint String
+  statusCode  Int
+  response    Json
+  createdAt   DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, createdAt])
 }
