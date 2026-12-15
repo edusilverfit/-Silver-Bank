@@ -210,7 +210,7 @@ describe("virtualCardService", () => {
       tier: "CLASSIC",
     });
 
-    const cards = await getOrCreateVirtualCards(userId);
+    const cards = (await getOrCreateVirtualCards(userId)) as TestVirtualCard[];
 
     expect(mockedPrisma.virtualCard.update).toHaveBeenCalledTimes(2);
     expect(cards.every((card) => card.tier === "CLASSIC")).toBe(true);
