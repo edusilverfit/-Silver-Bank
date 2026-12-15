@@ -30,6 +30,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "https://frontend-eduardo-akere.vercel.app",
   "https://frontend-alpha-henna-bbpds6rrf9.vercel.app",
+  "https://frontend-git-main-eduardo-akere.vercel.app",
 ];
 
 app.use(
