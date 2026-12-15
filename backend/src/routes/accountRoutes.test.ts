@@ -31,6 +31,21 @@ const prismaMock = {
   $transaction: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
 };
 
+const txMock = {
+  account: {
+    findFirst: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    update: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    updateMany: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
+  transaction: {
+    create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
+  pixKey: {
+    findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
+};
+
 const authMock = {
   authMiddleware: (
     req: { userId?: string },
@@ -61,6 +76,13 @@ describe("accountRoutes", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
+
+  function runTransaction() {
+    prismaMock.$transaction.mockImplementation((...args: unknown[]) => {
+      const callback = args[0] as (tx: typeof txMock) => Promise<unknown>;
+      return callback(txMock);
+    });
+  }
 
   test("retorna 409 quando usuário já possui conta", async () => {
     prismaMock.account.findFirst.mockResolvedValue({ id: "account-1" });
@@ -191,4 +213,153 @@ describe("accountRoutes", () => {
     expect(response.body.message).toBe("Informe um valor válido. O limite é R$ 50.000,00.");
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
+
+  test("realiza depósito válido e registra a movimentação", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1000,
+    });
+    txMock.account.update.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1100,
+    });
+    txMock.transaction.create.mockResolvedValue({
+      id: "transaction-1",
+      amount: "100",
+    });
+
+    const response = await request(createApp())
+      .post("/deposit")
+      .send({ amount: "100" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.success).toBe(true);
+    expect(response.body.deposit.transactionId).toBe("transaction-1");
+  });
+
+  test("retorna 404 quando depósito não encontra conta", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue(null);
+
+    const response = await request(createApp())
+      .post("/deposit")
+      .send({ amount: "100" });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Conta bancária não encontrada.");
+  });
+
+  test("retorna 409 quando saque excede o saldo", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      balance: 50,
+    });
+
+    const response = await request(createApp())
+      .post("/withdraw")
+      .send({ amount: "100" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Saldo insuficiente para realizar o saque.");
+  });
+
+  test("realiza saque válido e registra a movimentação", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 200,
+    });
+    txMock.account.updateMany.mockResolvedValue({ count: 1 });
+    txMock.account.findUnique.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 100,
+    });
+    txMock.transaction.create.mockResolvedValue({
+      id: "transaction-2",
+      amount: "100",
+    });
+
+    const response = await request(createApp())
+      .post("/withdraw")
+      .send({ amount: "100" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.success).toBe(true);
+    expect(response.body.withdrawal.transactionId).toBe("transaction-2");
+  });
+
+  test("rejeita data inválida na consulta do extrato", async () => {
+    const response = await request(createApp())
+      .get("/statement")
+      .query({ startDate: "data-invalida" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Data inicial inválida.");
+  });
+
+  test("retorna 404 ao consultar extrato sem conta", async () => {
+    prismaMock.account.findFirst.mockResolvedValue(null);
+
+    const response = await request(createApp()).get("/statement");
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Conta bancária não encontrada.");
+  });
+
+  test("retorna extrato paginado quando a conta existe", async () => {
+    prismaMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+    });
+    prismaMock.transaction.findMany.mockResolvedValue([]);
+    prismaMock.transaction.count.mockResolvedValue(0);
+
+    const response = await request(createApp()).get("/statement");
+
+    expect(response.status).toBe(200);
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 0,
+    });
+  });
+
+  test("retorna 404 ao consultar chaves Pix sem conta", async () => {
+    prismaMock.account.findFirst.mockResolvedValue(null);
+
+    const response = await request(createApp()).get("/pix-keys");
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Conta bancária não encontrada.");
+  });
+
+  test("mapeia falha de chave Pix não encontrada", async () => {
+    prismaMock.$transaction.mockRejectedValue(new Error("PIX_KEY_NOT_FOUND"));
+
+    const response = await request(createApp())
+      .post("/pix")
+      .send({ key: "destino@example.com", amount: "10.00" });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Chave Pix não encontrada.");
+  });
+
+  test("mapeia falha de conta de destino não encontrada em transferência", async () => {
+    prismaMock.$transaction.mockRejectedValue(new Error("DESTINATION_ACCOUNT_NOT_FOUND"));
+
+    const response = await request(createApp())
+      .post("/transfer")
+      .send({ destinationAccount: "12345678", amount: "10.00" });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Conta de destino não encontrada.");
+  });
+
 });
