@@ -1245,12 +1245,22 @@ async function handleChangePassword() {
       <h3>Entradas x Saídas</h3>
 
       <ResponsiveContainer width="100%" height={280}>
-        <BarChart data={chartData}>
+        <BarChart
+          data={chartData}
+          layout="vertical"
+          barCategoryGap="35%"
+          barGap={12}
+        >
           <CartesianGrid strokeDasharray="3 3" stroke="#333" />
 
-          <XAxis dataKey="name" stroke="#aaa" />
+          <XAxis type="number" stroke="#aaa" />
 
-          <YAxis stroke="#aaa" />
+          <YAxis
+            type="category"
+            dataKey="name"
+            stroke="#aaa"
+            width={75}
+          />
 
           <Tooltip
             formatter={(value) =>
@@ -1261,7 +1271,7 @@ async function handleChangePassword() {
             }
           />
 
-          <Bar dataKey="valor" radius={[6, 6, 0, 0]}>
+          <Bar dataKey="valor" barSize={30} radius={[0, 6, 6, 0]}>
             {chartData.map((entry, index) => (
               <Cell key={entry.name} fill={chartColors[index]} />
             ))}
