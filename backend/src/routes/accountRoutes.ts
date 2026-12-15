@@ -1139,6 +1139,7 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
     if (
       typeof amount !== "string" ||
       !/^\d+(\.\d{1,2})?$/.test(amount) ||
+      !Number.isFinite(Number(amount)) ||
       Number(amount) <= 0
     ) {
       return res.status(400).json({
