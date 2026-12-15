@@ -28,7 +28,7 @@ const {
 
 describe("notificationService", () => {
   beforeEach(() => { jest.clearAllMocks(); });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => { jest.restoreAllMocks(); });
 
   test("cria uma notificação com os dados informados", async () => {
     const notification = { id: "notification-1", title: "Depósito realizado" };
