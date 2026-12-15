@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { apiRequest } from "./api";
 
+function makeResponse(body: unknown, status: number): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: vi.fn().mockResolvedValue(body),
+  } as unknown as Response;
+}
+
 describe("apiRequest", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -8,10 +16,7 @@ describe("apiRequest", () => {
 
   test("envia JSON e retorna os dados da resposta", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true, token: "token-1" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+      makeResponse({ success: true, token: "token-1" }, 200),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -35,7 +40,7 @@ describe("apiRequest", () => {
 
   test("inclui o token de autenticação quando informado", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ success: true }), { status: 200 }),
+      makeResponse({ success: true }, 200),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -53,9 +58,7 @@ describe("apiRequest", () => {
 
   test("lança mensagem retornada pela API em respostas de erro", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ message: "Saldo insuficiente" }), {
-        status: 409,
-      }),
+      makeResponse({ message: "Saldo insuficiente" }, 409),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -66,7 +69,7 @@ describe("apiRequest", () => {
 
   test("usa mensagem padrão quando resposta de erro não possui mensagem", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({}), { status: 500 }),
+      makeResponse({}, 500),
     );
     vi.stubGlobal("fetch", fetchMock);
 
