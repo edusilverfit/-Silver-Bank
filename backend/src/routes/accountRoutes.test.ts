@@ -46,6 +46,8 @@ const txMock = {
   },
 };
 
+const notificationMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+
 const authMock = {
   authMiddleware: (
     req: { userId?: string },
@@ -60,7 +62,7 @@ const authMock = {
 jest.doMock("../config/prisma.js", () => ({ prisma: prismaMock }));
 jest.doMock("../middlewares/authMiddleware.js", () => authMock);
 jest.doMock("../services/notificationService.js", () => ({
-  createNotification: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  createNotification: notificationMock,
 }));
 
 const accountRoutes = require("./accountRoutes.js").default as typeof import("./accountRoutes.js").default;
@@ -75,6 +77,7 @@ function createApp() {
 describe("accountRoutes", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    notificationMock.mockResolvedValue({});
   });
 
   function runTransaction() {
@@ -360,6 +363,134 @@ describe("accountRoutes", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Conta de destino não encontrada.");
+  });
+
+
+  test("cadastra chave Pix após validar conta e chave", async () => {
+    prismaMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+    });
+    prismaMock.pixKey.findUnique.mockResolvedValue(null);
+    prismaMock.pixKey.create.mockResolvedValue({
+      id: "pix-key-1",
+      type: "EMAIL",
+      key: "cliente@example.com",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+
+    const response = await request(createApp())
+      .post("/pix-keys")
+      .send({ type: "EMAIL", key: " CLIENTE@EXAMPLE.COM " });
+
+    expect(response.status).toBe(201);
+    expect(response.body.pixKey.key).toBe("cliente@example.com");
+    expect(prismaMock.pixKey.create).toHaveBeenCalledWith({
+      data: {
+        type: "EMAIL",
+        key: "cliente@example.com",
+        accountId: "account-1",
+      },
+    });
+    expect(notificationMock).toHaveBeenCalled();
+  });
+
+  test("retorna chaves Pix cadastradas na conta", async () => {
+    prismaMock.account.findFirst.mockResolvedValue({ id: "account-1" });
+    prismaMock.pixKey.findMany.mockResolvedValue([
+      { id: "pix-key-1", type: "EMAIL", key: "cliente@example.com" },
+    ]);
+
+    const response = await request(createApp()).get("/pix-keys");
+
+    expect(response.status).toBe(200);
+    expect(response.body.pixKeys).toHaveLength(1);
+  });
+
+  test("exclui chave Pix pertencente à conta do usuário", async () => {
+    prismaMock.account.findFirst.mockResolvedValue({ id: "account-1" });
+    prismaMock.pixKey.findFirst.mockResolvedValue({
+      id: "pix-key-1",
+      type: "EMAIL",
+    });
+    prismaMock.pixKey.delete.mockResolvedValue({ id: "pix-key-1" });
+
+    const response = await request(createApp()).delete("/pix-keys/pix-key-1");
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("Chave Pix excluída com sucesso!");
+    expect(prismaMock.pixKey.delete).toHaveBeenCalledWith({
+      where: { id: "pix-key-1" },
+    });
+  });
+
+  test("retorna 400 para tipo de transação inválido no PDF", async () => {
+    prismaMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 100,
+      user: { name: "Cliente" },
+    });
+
+    const response = await request(createApp())
+      .get("/statement/pdf")
+      .query({ type: "INVALID" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Tipo de transação inválido.");
+  });
+
+  test("realiza Pix entre contas diferentes", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "origin",
+      balance: 1000,
+    });
+    txMock.pixKey.findUnique.mockResolvedValue({
+      account: {
+        id: "destination",
+        accountNumber: "87654321",
+        userId: "user-2",
+      },
+    });
+    txMock.account.updateMany.mockResolvedValue({ count: 1 });
+    txMock.account.update.mockResolvedValue({});
+    txMock.transaction.create.mockResolvedValue({ id: "pix-transaction-1" });
+    txMock.account.findUnique.mockResolvedValue({ balance: 900 });
+
+    const response = await request(createApp())
+      .post("/pix")
+      .send({ key: "destino@example.com", amount: "100" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.pix.transactionId).toBe("pix-transaction-1");
+    expect(notificationMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("realiza transferência bancária entre contas diferentes", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "origin",
+      balance: 1000,
+    });
+    txMock.account.findUnique
+      .mockResolvedValueOnce({
+        id: "destination",
+        accountNumber: "87654321",
+        userId: "user-2",
+      })
+      .mockResolvedValueOnce({ balance: 900 });
+    txMock.account.updateMany.mockResolvedValue({ count: 1 });
+    txMock.account.update.mockResolvedValue({});
+    txMock.transaction.create.mockResolvedValue({ id: "transfer-transaction-1" });
+
+    const response = await request(createApp())
+      .post("/transfer")
+      .send({ destinationAccount: "87654321", amount: "100" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.transfer.transactionId).toBe("transfer-transaction-1");
+    expect(notificationMock).toHaveBeenCalledTimes(2);
   });
 
 });
