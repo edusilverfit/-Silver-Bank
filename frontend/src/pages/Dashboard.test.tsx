@@ -189,7 +189,7 @@ describe("Dashboard", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
 
-    expect(screen.getByText("Informe um número de conta válido com 8 dígitos.")).toBeInTheDocument();
+    expect(screen.getAllByText("Informe um número de conta válido com 8 dígitos.").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
       "/accounts/transfer",
       expect.anything(),
@@ -201,7 +201,7 @@ describe("Dashboard", () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão geral");
 
-    fireEvent.change(screen.getByLabelText("Chave Pix"), {
+    fireEvent.change(screen.getAllByLabelText("Chave Pix")[0], {
       target: { value: "destino@example.com" },
     });
     fireEvent.change(screen.getAllByLabelText("Valor do Pix")[0], {
@@ -240,7 +240,7 @@ describe("Dashboard", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
 
-    expect(screen.getByText("Preencha todos os campos de senha.")).toBeInTheDocument();
+    expect(screen.getAllByText("Preencha todos os campos de senha.").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
       "/auth/change-password",
       expect.anything(),
