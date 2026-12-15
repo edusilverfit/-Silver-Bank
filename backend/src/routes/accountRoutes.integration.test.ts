@@ -1,26 +1,13 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, describe, it } from "node:test";
 import express from "express";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import jwt from "jsonwebtoken";
 import { prisma } from "../config/prisma.js";
+import accountRoutes from "./accountRoutes.js";
 
 const integrationUserId = "idempotency-integration-user";
-
-jest.doMock("../middlewares/authMiddleware.js", () => ({
-  authMiddleware: (
-    req: { userId?: string },
-    _res: unknown,
-    next: () => void,
-  ) => {
-    req.userId = "idempotency-integration-user";
-    next();
-  },
-}));
-
-jest.doMock("../services/notificationService.js", () => ({
-  createNotification: jest.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue({}),
-}));
-
-const accountRoutes = require("./accountRoutes.js").default as typeof import("./accountRoutes.js").default;
+const jwtSecret = "integration-test-jwt-secret";
 
 function createApp() {
   const app = express();
@@ -30,7 +17,21 @@ function createApp() {
 }
 
 describe("accountRoutes - PostgreSQL idempotency integration", () => {
-  beforeAll(async () => {
+  let token: string;
+
+  before(async () => {
+    process.env.JWT_SECRET = jwtSecret;
+    token = jwt.sign(
+      { sub: integrationUserId },
+      jwtSecret,
+      {
+        algorithm: "HS256",
+        issuer: "silver-bank-api",
+        audience: "silver-bank-users",
+        expiresIn: "5m",
+      },
+    );
+
     await prisma.user.upsert({
       where: { id: integrationUserId },
       update: {},
@@ -45,6 +46,7 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
 
   beforeEach(async () => {
     await prisma.idempotencyRecord.deleteMany({ where: { userId: integrationUserId } });
+    await prisma.notification.deleteMany({ where: { userId: integrationUserId } });
     await prisma.transaction.deleteMany({
       where: {
         OR: [
@@ -63,8 +65,9 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
     });
   });
 
-  afterAll(async () => {
+  after(async () => {
     await prisma.idempotencyRecord.deleteMany({ where: { userId: integrationUserId } });
+    await prisma.notification.deleteMany({ where: { userId: integrationUserId } });
     await prisma.transaction.deleteMany({
       where: {
         OR: [
@@ -78,12 +81,13 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
     await prisma.$disconnect();
   });
 
-  test("persiste apenas um depósito quando duas requisições simultâneas usam a mesma chave", async () => {
+  it("persiste apenas um depósito quando duas requisições simultâneas usam a mesma chave", async () => {
     const app = createApp();
     const idempotencyKey = "postgres-race-deposit-0001";
     const sendDeposit = () =>
       request(app)
         .post("/deposit")
+        .set("Authorization", `Bearer ${token}`)
         .set("Idempotency-Key", idempotencyKey)
         .send({ amount: "125.00" });
 
@@ -92,9 +96,9 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
       sendDeposit(),
     ]);
 
-    expect(firstResponse.status).toBe(201);
-    expect(concurrentResponse.status).toBe(201);
-    expect(concurrentResponse.body).toEqual(firstResponse.body);
+    assert.equal(firstResponse.status, 201);
+    assert.equal(concurrentResponse.status, 201);
+    assert.deepEqual(concurrentResponse.body, firstResponse.body);
 
     const [account, transactions, records] = await Promise.all([
       prisma.account.findUnique({ where: { accountNumber: "99887766" } }),
@@ -106,9 +110,9 @@ describe("accountRoutes - PostgreSQL idempotency integration", () => {
       }),
     ]);
 
-    expect(account?.balance.toString()).toBe("1125");
-    expect(transactions).toHaveLength(1);
-    expect(records).toHaveLength(1);
-    expect(records[0].response).toEqual(firstResponse.body);
+    assert.equal(account?.balance.toString(), "1125");
+    assert.equal(transactions.length, 1);
+    assert.equal(records.length, 1);
+    assert.deepEqual(records[0].response, firstResponse.body);
   });
 });
