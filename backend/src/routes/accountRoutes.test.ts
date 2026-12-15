@@ -21,6 +21,9 @@ const prismaMock = {
     count: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
   },
+  idempotencyRecord: {
+    findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
   pixKey: {
     findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
     findFirst: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -39,6 +42,9 @@ const txMock = {
     findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
   },
   transaction: {
+    create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
+  idempotencyRecord: {
     create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
   },
   pixKey: {
@@ -78,6 +84,8 @@ describe("accountRoutes", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     notificationMock.mockResolvedValue({});
+    prismaMock.idempotencyRecord.findUnique.mockResolvedValue(null);
+    txMock.idempotencyRecord.create.mockResolvedValue({});
   });
 
   function runTransaction() {
@@ -217,6 +225,71 @@ describe("accountRoutes", () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
+  test("exige chave de idempotência para depósito válido", async () => {
+    const response = await request(createApp())
+      .post("/deposit")
+      .send({ amount: "100" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toContain("Idempotency-Key");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  test("reutiliza a resposta do depósito sem executar a operação novamente", async () => {
+    runTransaction();
+    txMock.account.findFirst.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1000,
+    });
+    txMock.account.update.mockResolvedValue({
+      id: "account-1",
+      accountNumber: "12345678",
+      balance: 1100,
+    });
+    txMock.transaction.create.mockResolvedValue({
+      id: "transaction-idempotent",
+      amount: "100",
+    });
+
+    const firstResponse = await request(createApp())
+      .post("/deposit")
+      .set("Idempotency-Key", "deposit-replay-0001")
+      .send({ amount: "100" });
+
+    const savedRecord = txMock.idempotencyRecord.create.mock.calls[0][0] as {
+      data: { fingerprint: string; response: unknown; statusCode: number };
+    };
+    prismaMock.idempotencyRecord.findUnique.mockResolvedValue(savedRecord.data);
+
+    const secondResponse = await request(createApp())
+      .post("/deposit")
+      .set("Idempotency-Key", "deposit-replay-0001")
+      .send({ amount: "100" });
+
+    expect(firstResponse.status).toBe(201);
+    expect(secondResponse.status).toBe(201);
+    expect(secondResponse.body.deposit.transactionId).toBe("transaction-idempotent");
+    expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  test("rejeita reutilização da chave com dados diferentes", async () => {
+    prismaMock.idempotencyRecord.findUnique.mockResolvedValue({
+      fingerprint: "fingerprint-de-outra-operacao",
+      statusCode: 201,
+      response: { success: true },
+    });
+
+    const response = await request(createApp())
+      .post("/deposit")
+      .set("Idempotency-Key", "deposit-replay-0002")
+      .send({ amount: "150" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toContain("outra operação");
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
   test("realiza depósito válido e registra a movimentação", async () => {
     runTransaction();
     txMock.account.findFirst.mockResolvedValue({
@@ -236,6 +309,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/deposit")
+      .set("Idempotency-Key", "deposit-test-0001")
       .send({ amount: "100" });
 
     expect(response.status).toBe(201);
@@ -249,6 +323,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/deposit")
+      .set("Idempotency-Key", "deposit-test-0001")
       .send({ amount: "100" });
 
     expect(response.status).toBe(404);
@@ -264,6 +339,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/withdraw")
+      .set("Idempotency-Key", "withdraw-test-0001")
       .send({ amount: "100" });
 
     expect(response.status).toBe(409);
@@ -290,6 +366,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/withdraw")
+      .set("Idempotency-Key", "withdraw-test-0001")
       .send({ amount: "100" });
 
     expect(response.status).toBe(201);
@@ -348,6 +425,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/pix")
+      .set("Idempotency-Key", "pix-test-0001")
       .send({ key: "destino@example.com", amount: "10.00" });
 
     expect(response.status).toBe(404);
@@ -359,6 +437,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/transfer")
+      .set("Idempotency-Key", "transfer-test-0001")
       .send({ destinationAccount: "12345678", amount: "10.00" });
 
     expect(response.status).toBe(404);
@@ -460,6 +539,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/pix")
+      .set("Idempotency-Key", "pix-test-0002")
       .send({ key: "destino@example.com", amount: "100" });
 
     expect(response.status).toBe(200);
@@ -486,6 +566,7 @@ describe("accountRoutes", () => {
 
     const response = await request(createApp())
       .post("/transfer")
+      .set("Idempotency-Key", "transfer-test-0002")
       .send({ destinationAccount: "87654321", amount: "100" });
 
     expect(response.status).toBe(200);
