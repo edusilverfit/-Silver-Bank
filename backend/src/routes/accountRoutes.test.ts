@@ -104,6 +104,21 @@ describe("accountRoutes", () => {
     expect(response.body.message).toBe("Este usuário já possui uma conta bancária.");
   });
 
+  test("retorna 409 quando duas criações concorrentes violam a unicidade do usuário", async () => {
+    prismaMock.account.findFirst.mockResolvedValue(null);
+    prismaMock.account.create.mockRejectedValue(
+      Object.assign(new Error("Unique constraint failed"), {
+        code: "P2002",
+        meta: { target: ["userId"] },
+      }),
+    );
+
+    const response = await request(createApp()).post("/").send({});
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Este usuário já possui uma conta bancária.");
+  });
+
   test("cria conta bancária quando usuário ainda não possui uma", async () => {
     prismaMock.account.findFirst.mockResolvedValue(null);
     prismaMock.account.create.mockResolvedValue({
