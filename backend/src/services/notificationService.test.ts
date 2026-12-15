@@ -27,7 +27,7 @@ const {
 } = require("./notificationService.js") as typeof import("./notificationService.js");
 
 describe("notificationService", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => { jest.clearAllMocks(); });
   afterEach(() => jest.restoreAllMocks());
 
   test("cria uma notificação com os dados informados", async () => {
