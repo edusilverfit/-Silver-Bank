@@ -3118,3 +3118,68 @@ footer {
   }
 }
 
+
+
+/* Campo de senha com controle de visibilidade no login */
+.login-password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 22px;
+}
+
+.login-card .login-password-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 15px 54px 15px 15px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #d4af37;
+  cursor: pointer;
+}
+
+.password-visibility-button:hover {
+  background: rgba(212, 175, 55, 0.1);
+}
+
+.password-visibility-button:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 1px;
+}
+
+.password-visibility-button svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Espaçamento das barras horizontais do resumo financeiro */
+.financial-charts .recharts-bar-rectangle {
+  transition: opacity 0.2s ease;
+}
+
+@media (max-width: 500px) {
+  .login-card {
+    padding: 38px 24px;
+  }
+}
