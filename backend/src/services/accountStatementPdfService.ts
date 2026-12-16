@@ -2,6 +2,7 @@ import PDFDocument from "pdfkit";
 import type { Response } from "express";
 
 interface StatementAccount {
+  id: string;
   accountNumber: string;
   user: { name: string };
 }
