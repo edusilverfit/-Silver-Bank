@@ -32,7 +32,6 @@ jobs:
       RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
       RAILWAY_ENVIRONMENT: ${{ vars.RAILWAY_ENVIRONMENT }}
       RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
-      RAILWAY_PUBLIC_URL: ${{ vars.RAILWAY_PUBLIC_URL }}
     steps:
       - name: Checkout commit validated by CI
         uses: actions/checkout@v4
@@ -45,20 +44,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          for variable in RAILWAY_TOKEN RAILWAY_PROJECT_ID RAILWAY_ENVIRONMENT RAILWAY_SERVICE_ID RAILWAY_PUBLIC_URL; do
+          for variable in RAILWAY_TOKEN RAILWAY_PROJECT_ID RAILWAY_ENVIRONMENT RAILWAY_SERVICE_ID; do
             if [ -z "${!variable:-}" ]; then
               echo "::error::Missing required GitHub secret or variable: ${variable}"
               exit 1
             fi
           done
-
-          case "$RAILWAY_PUBLIC_URL" in
-            https://*) ;;
-            *)
-              echo "::error::RAILWAY_PUBLIC_URL must use HTTPS."
-              exit 1
-              ;;
-          esac
 
       - name: Deploy backend to Railway
         shell: bash
@@ -69,6 +60,28 @@ jobs:
             --environment "$RAILWAY_ENVIRONMENT" \
             --service "$RAILWAY_SERVICE_ID" \
             --ci
+
+  smoke-test:
+    name: Verify deployed backend
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    env:
+      RAILWAY_PUBLIC_URL: ${{ vars.RAILWAY_PUBLIC_URL }}
+    steps:
+      - name: Validate public API URL
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$RAILWAY_PUBLIC_URL" in
+            https://*) ;;
+            *)
+              echo "::error::RAILWAY_PUBLIC_URL must use HTTPS."
+              exit 1
+              ;;
+          esac
 
       - name: Verify production health endpoint
         shell: bash
