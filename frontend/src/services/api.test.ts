@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { apiRequest } from "./api";
+import { apiRequest, getApiBaseUrl } from "./api";
 
 function makeResponse(body: unknown, status: number): Response {
   return {
@@ -8,6 +8,24 @@ function makeResponse(body: unknown, status: number): Response {
     json: vi.fn().mockResolvedValue(body),
   } as unknown as Response;
 }
+
+describe("getApiBaseUrl", () => {
+  test("usa a API do Railway como fallback em produção", () => {
+    expect(getApiBaseUrl(undefined, true)).toBe(
+      "https://silver-bank-production.up.railway.app/api",
+    );
+  });
+
+  test("prioriza a variável VITE_API_URL quando configurada", () => {
+    expect(getApiBaseUrl("https://api.example.com/api/", true)).toBe(
+      "https://api.example.com/api",
+    );
+  });
+
+  test("mantém localhost como fallback no desenvolvimento", () => {
+    expect(getApiBaseUrl(undefined, false)).toBe("http://localhost:3001/api");
+  });
+});
 
 describe("apiRequest", () => {
   beforeEach(() => {

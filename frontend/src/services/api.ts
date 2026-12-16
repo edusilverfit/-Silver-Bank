@@ -1,5 +1,21 @@
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+const PRODUCTION_API_URL =
+  "https://silver-bank-production.up.railway.app/api";
+
+export function getApiBaseUrl(
+  configuredUrl: string | undefined,
+  isProduction: boolean,
+): string {
+  const fallbackUrl = isProduction
+    ? PRODUCTION_API_URL
+    : "http://localhost:3001/api";
+
+  return (configuredUrl?.trim() || fallbackUrl).replace(/\/+$/, "");
+}
+
+const API_URL = getApiBaseUrl(
+  import.meta.env.VITE_API_URL,
+  import.meta.env.PROD,
+);
 
 async function createRequestFingerprint(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
