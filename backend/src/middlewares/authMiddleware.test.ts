@@ -1,6 +1,7 @@
 import express from "express";
 import request from "supertest";
 import jwt from "jsonwebtoken";
+import type { AuthRequest } from "./authMiddleware.js";
 import {
   afterEach,
   beforeEach,
@@ -9,7 +10,21 @@ import {
   jest,
   test,
 } from "@jest/globals";
-import authMiddleware, { type AuthRequest } from "./authMiddleware.js";
+jest.doMock("../config/prisma.js", () => ({
+  prisma: {
+    user: {
+      findUnique: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+    },
+  },
+}));
+
+const { prisma } = require("../config/prisma.js");
+const { default: authMiddleware } = require("./authMiddleware.js");
+const mockedPrisma = prisma as {
+  user: {
+    findUnique: jest.Mock<(...args: unknown[]) => Promise<unknown>>;
+  };
+};
 
 const originalSecret = process.env.JWT_SECRET;
 const secret = "silver-bank-test-secret";
@@ -22,7 +37,7 @@ function createApp() {
   return app;
 }
 
-function createToken(payload: Record<string, unknown> = { sub: "user-123" }) {
+function createToken(payload: Record<string, unknown> = { sub: "user-123", tokenVersion: 0 }) {
   return jwt.sign(payload, secret, {
     algorithm: "HS256",
     issuer: "silver-bank-api",
@@ -33,6 +48,7 @@ function createToken(payload: Record<string, unknown> = { sub: "user-123" }) {
 describe("authMiddleware", () => {
   beforeEach(() => {
     process.env.JWT_SECRET = secret;
+    mockedPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 0 });
   });
 
   afterEach(() => {
@@ -91,6 +107,25 @@ describe("authMiddleware", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Token de autenticação inválido.");
+  });
+
+  test("rejeita sessão quando a versão do token foi revogada", async () => {
+    mockedPrisma.user.findUnique.mockResolvedValue({ tokenVersion: 1 });
+
+    const response = await request(createApp())
+      .get("/private")
+      .set("Authorization", `Bearer ${createToken()}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Sessão inválida ou expirada. Faça login novamente.");
+  });
+
+  test("rejeita token sem versão de sessão", async () => {
+    const response = await request(createApp())
+      .get("/private")
+      .set("Authorization", `Bearer ${createToken({ sub: "user-123" })}`);
+
+    expect(response.status).toBe(401);
   });
 
   test("aceita token válido e disponibiliza o identificador do usuário", async () => {

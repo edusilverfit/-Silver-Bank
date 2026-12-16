@@ -181,7 +181,7 @@ export async function login(req: Request, res: Response) {
 
     // Gerar token
    const token = jwt.sign(
-  { sub: user.id },
+  { sub: user.id, tokenVersion: user.tokenVersion },
   secret,
   {
     expiresIn: "1d",
@@ -383,6 +383,7 @@ export async function changePassword(
       },
       data: {
         password: hashedPassword,
+        tokenVersion: { increment: 1 },
       },
     });
 
@@ -611,6 +612,7 @@ export async function resetPassword(
         },
         data: {
           password: hashedPassword,
+          tokenVersion: { increment: 1 },
         },
       });
     });
