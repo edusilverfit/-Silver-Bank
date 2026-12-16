@@ -1,5 +1,5 @@
-import PDFDocument from "pdfkit";
 import type { Response } from "express";
+import PDFDocument from "pdfkit";
 
 interface StatementAccount {
   id: string;
@@ -23,159 +23,149 @@ interface StatementSummary {
   currentBalance: number;
 }
 
+const TYPE_LABELS: Record<string, string> = {
+  DEPOSIT: "Depósito",
+  WITHDRAWAL: "Saque",
+  PIX: "Pix",
+  TRANSFER: "Transferência",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  COMPLETED: "Concluída",
+  PENDING: "Pendente",
+  FAILED: "Falhou",
+};
+
+function formatBRL(value: number): string {
+  return value.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
 export function generateAccountStatementPdf(
   res: Response,
   account: StatementAccount,
   transactions: StatementTransaction[],
-  summary: StatementSummary
+  summary: StatementSummary,
 ): void {
   const { totalIncome, totalExpenses, currentBalance } = summary;
-  const formatBRL = (value: number) =>
-    value.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+  const doc = new PDFDocument({
+    size: "A4",
+    margin: 50,
+    bufferPages: true,
+  });
 
-    const doc = new PDFDocument({
-        size: "A4",
-        margin: 50,
-        bufferPages: true,
-      });
-  
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader(
-        "Content-Disposition",
-        'attachment; filename="silver-bank-extrato.pdf"'
-      );
-  
-      doc.pipe(res);
-  
-      // Cabeçalho
-      doc
-        .fontSize(24)
-        .fillColor("#D4AF37")
-        .text("SILVER BANK", { align: "center" });
-  
-      doc.moveDown();
-  
-      doc
-        .fontSize(16)
-        .fillColor("#000000")
-        .text("Extrato Bancário", { align: "center" });
-  
-      doc.moveDown();
-  
-      // Dados da conta
-      doc.fontSize(10).text(`Titular: ${account.user.name}`);
-      doc.text(`Conta: ${account.accountNumber}`);
-      doc.text(`Data de emissão: ${new Date().toLocaleDateString("pt-BR")}`);
-  
-      doc.moveDown();
-  
-      // Resumo financeiro
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    'attachment; filename="silver-bank-extrato.pdf"',
+  );
+
+  doc.pipe(res);
+
+  // Cabeçalho
+  doc
+    .fontSize(24)
+    .fillColor("#D4AF37")
+    .text("SILVER BANK", { align: "center" });
+
+  doc.moveDown();
+
+  doc
+    .fontSize(16)
+    .fillColor("#000000")
+    .text("Extrato Bancário", { align: "center" });
+
+  doc.moveDown();
+
+  // Dados da conta
+  doc.fontSize(10).text(`Titular: ${account.user.name}`);
+  doc.text(`Conta: ${account.accountNumber}`);
+  doc.text(`Data de emissão: ${new Date().toLocaleDateString("pt-BR")}`);
+
+  doc.moveDown();
+
+  // Resumo financeiro
   doc
     .fontSize(14)
     .fillColor("#D4AF37")
     .text("Resumo Financeiro");
-  
+
   doc.moveDown(0.5);
-  
+
   doc
     .fontSize(10)
     .fillColor("#000000")
     .text(`Total de entradas: ${formatBRL(totalIncome)}`);
-  
+
   doc.text(`Total de saídas: ${formatBRL(totalExpenses)}`);
-  
   doc.text(`Saldo atual: ${formatBRL(currentBalance)}`);
-  
+
   doc.moveDown();
-  
+
   doc
     .moveTo(50, doc.y)
     .lineTo(545, doc.y)
     .strokeColor("#D4AF37")
     .stroke();
-  
+
   doc.moveDown();
-  
-      doc
-        .fontSize(12)
-        .fillColor("#D4AF37")
-        .text("Histórico de Transações");
-  
-      doc.moveDown();
-  
-      // Transações
-      const typeLabels: Record<string, string> = {
-    DEPOSIT: "Depósito",
-    WITHDRAWAL: "Saque",
-    PIX: "Pix",
-    TRANSFER: "Transferência",
-  };
-  
-  const statusLabels: Record<string, string> = {
-    COMPLETED: "Concluída",
-    PENDING: "Pendente",
-    FAILED: "Falhou",
-  };
-  
+
+  doc
+    .fontSize(12)
+    .fillColor("#D4AF37")
+    .text("Histórico de Transações");
+
+  doc.moveDown();
+
+  // Transações
   transactions.forEach((transaction) => {
     const direction =
       transaction.toAccountId === account.id ? "Entrada" : "Saída";
-  
     const amount = formatBRL(Number(transaction.amount));
-  
-    const date = new Date(transaction.createdAt).toLocaleDateString(
-      "pt-BR"
-    );
-  
+    const date = new Date(transaction.createdAt).toLocaleDateString("pt-BR");
+    const typeLabel = TYPE_LABELS[transaction.type] ?? transaction.type;
+    const statusLabel = STATUS_LABELS[transaction.status] ?? transaction.status;
+
     doc
       .fontSize(9)
       .fillColor("#000000")
-      .text(
-        `${date} | ${direction} | ${
-          typeLabels[transaction.type] || transaction.type
-        }`
-      );
-  
+      .text(`${date} | ${direction} | ${typeLabel}`);
+
     doc
       .fontSize(8)
       .fillColor("#555555")
-      .text(
-        `Valor: ${amount} | Status: ${
-          statusLabels[transaction.status] || transaction.status
-        }`
-      );
-  
+      .text(`Valor: ${amount} | Status: ${statusLabel}`);
+
     if (transaction.description) {
       doc
         .fontSize(8)
         .fillColor("#777777")
         .text(`Descrição: ${transaction.description}`);
     }
-  
+
     doc.moveDown(0.7);
-  
+
     doc
       .moveTo(50, doc.y)
       .lineTo(545, doc.y)
       .strokeColor("#DDDDDD")
       .stroke();
-  
+
     doc.moveDown(0.7);
   });
-  
-      // Numeração das páginas
+
+  // Numeração das páginas
   const pageRange = doc.bufferedPageRange();
-  
+
   for (
     let page = pageRange.start;
     page < pageRange.start + pageRange.count;
     page++
   ) {
     doc.switchToPage(page);
-  
+
     doc
       .fontSize(8)
       .fillColor("#888888")
@@ -186,9 +176,9 @@ export function generateAccountStatementPdf(
         {
           width: 495,
           align: "center",
-        }
+        },
       );
   }
-  
+
   doc.end();
 }
