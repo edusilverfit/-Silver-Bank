@@ -1,13 +1,11 @@
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "./rateLimitFactory.js";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const AUTH_REQUEST_LIMIT = 10;
 
-const authRateLimit = rateLimit({
+const authRateLimit = createRateLimiter({
   windowMs: FIFTEEN_MINUTES,
   limit: AUTH_REQUEST_LIMIT,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
   message: {
     success: false,
     message: "Muitas tentativas. Aguarde 15 minutos e tente novamente.",
