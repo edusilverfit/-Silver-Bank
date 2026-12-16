@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Client } from "pg";
 
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -80,6 +82,6 @@ export async function main() {
   process.exitCode = server.status ?? 1;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   await main();
 }
