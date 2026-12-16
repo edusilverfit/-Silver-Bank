@@ -1,20 +1,16 @@
-import { Response } from "express";
+import type { Response } from "express";
 import type { AuthRequest } from "../middlewares/authMiddleware.js";
 import { getSecurityActivities } from "../services/securityActivityService.js";
+import { getAuthenticatedUserId } from "../utils/authenticatedUser.js";
 
 export async function listSecurityActivities(
   req: AuthRequest,
   res: Response
 ) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({
-        message: "Usuário não autenticado.",
-      });
-    }
-
     const activities = await getSecurityActivities(userId);
 
     return res.status(200).json({
