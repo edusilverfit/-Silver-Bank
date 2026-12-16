@@ -243,7 +243,7 @@ export async function sendPix(req: AuthRequest, res: Response) {
           status: 409,
           message: "Saldo insuficiente para realizar o Pix.",
         },
-      };;
+    };
 
     if (sendKnownError(res, error, errors)) return;
 
