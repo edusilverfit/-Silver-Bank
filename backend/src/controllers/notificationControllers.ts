@@ -1,25 +1,21 @@
-import { Response } from "express";
-import type { AuthRequest } from "../middlewares/authMiddleware.js"
+import type { Response } from "express";
+import type { AuthRequest } from "../middlewares/authMiddleware.js";
 import {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from "../services/notificationService.js";
+import { getAuthenticatedUserId } from "../utils/authenticatedUser.js";
 
 // Buscar notificações
 export async function listNotifications(
   req: AuthRequest,
   res: Response
 ) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({
-        message: "Usuário não autenticado.",
-      });
-    }
-
     const result = await getNotifications(userId);
 
     return res.status(200).json(result);
@@ -37,15 +33,11 @@ export async function readNotification(
   req: AuthRequest,
   res: Response
 ) {
-  try {
-    const userId = req.userId;
-    const { id } = req.params;
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
 
-    if (!userId) {
-      return res.status(401).json({
-        message: "Usuário não autenticado.",
-      });
-    }
+  try {
+    const { id } = req.params;
 
     if (typeof id !== "string") {
       return res.status(400).json({
@@ -78,15 +70,10 @@ export async function readAllNotifications(
   req: AuthRequest,
   res: Response
 ) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({
-        message: "Usuário não autenticado.",
-      });
-    }
-
     await markAllNotificationsAsRead(userId);
 
     return res.status(200).json({
