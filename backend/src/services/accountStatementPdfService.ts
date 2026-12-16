@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import PDFDocument from "pdfkit";
+import { formatCurrencyBRL } from "../utils/currency.js";
 
 interface StatementAccount {
   id: string;
@@ -35,13 +36,6 @@ const STATUS_LABELS: Record<string, string> = {
   PENDING: "Pendente",
   FAILED: "Falhou",
 };
-
-function formatBRL(value: number): string {
-  return value.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
 
 export function generateAccountStatementPdf(
   res: Response,
@@ -97,10 +91,10 @@ export function generateAccountStatementPdf(
   doc
     .fontSize(10)
     .fillColor("#000000")
-    .text(`Total de entradas: ${formatBRL(totalIncome)}`);
+    .text(`Total de entradas: ${formatCurrencyBRL(totalIncome)}`);
 
-  doc.text(`Total de saídas: ${formatBRL(totalExpenses)}`);
-  doc.text(`Saldo atual: ${formatBRL(currentBalance)}`);
+  doc.text(`Total de saídas: ${formatCurrencyBRL(totalExpenses)}`);
+  doc.text(`Saldo atual: ${formatCurrencyBRL(currentBalance)}`);
 
   doc.moveDown();
 
@@ -123,7 +117,7 @@ export function generateAccountStatementPdf(
   transactions.forEach((transaction) => {
     const direction =
       transaction.toAccountId === account.id ? "Entrada" : "Saída";
-    const amount = formatBRL(Number(transaction.amount));
+    const amount = formatCurrencyBRL(Number(transaction.amount));
     const date = new Date(transaction.createdAt).toLocaleDateString("pt-BR");
     const typeLabel = TYPE_LABELS[transaction.type] ?? transaction.type;
     const statusLabel = STATUS_LABELS[transaction.status] ?? transaction.status;
