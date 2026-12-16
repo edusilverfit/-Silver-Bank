@@ -9,6 +9,7 @@ import {
   type IdempotencyContext,
 } from "../utils/idempotency.js";
 import { createNotification } from "../services/notificationService.js";
+import { formatCurrencyBRL } from "../utils/currency.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { validateDeposit } from "../utils/deposit.js";
 
@@ -100,13 +101,7 @@ export async function deposit(req: AuthRequest, res: Response) {
 
     // Criar notificação de depósito
 try {
-  const formattedAmount = Number(result.transaction.amount).toLocaleString(
-    "pt-BR",
-    {
-      style: "currency",
-      currency: "BRL",
-    }
-  );
+  const formattedAmount = formatCurrencyBRL(Number(result.transaction.amount));
 
   await createNotification(
     req.userId!,

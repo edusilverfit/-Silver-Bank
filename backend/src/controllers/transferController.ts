@@ -9,6 +9,7 @@ import {
   type IdempotencyContext,
 } from "../utils/idempotency.js";
 import { createNotification } from "../services/notificationService.js";
+import { formatCurrencyBRL } from "../utils/currency.js";
 
 export async function transfer(req: AuthRequest, res: Response) {
   let idempotencyContext: IdempotencyContext | null = null;
@@ -187,10 +188,7 @@ export async function transfer(req: AuthRequest, res: Response) {
     }
 
     // Criar notificações
-    const formattedAmount = Number(amount).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    const formattedAmount = formatCurrencyBRL(Number(amount));
 
     await createNotification(
       req.userId!,

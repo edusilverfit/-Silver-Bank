@@ -9,6 +9,7 @@ import {
   type IdempotencyContext,
 } from "../utils/idempotency.js";
 import { createNotification } from "../services/notificationService.js";
+import { formatCurrencyBRL } from "../utils/currency.js";
 import { validatePix } from "../utils/pix.js";
 
 export async function sendPix(req: AuthRequest, res: Response) {
@@ -192,10 +193,7 @@ export async function sendPix(req: AuthRequest, res: Response) {
     }
 
     // Criar notificações do Pix
-    const formattedAmount = Number(amount).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    const formattedAmount = formatCurrencyBRL(Number(amount));
 
     await createNotification(
       req.userId!,
