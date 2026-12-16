@@ -11,11 +11,15 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import securityActivityRoutes from "./routes/securityActivityRoutes.js";
 import virtualCardRoutes from "./routes/virtualCardRoutes.js";
 import authRateLimit from "./middlewares/authRateLimit.js";
+import { errorHandler } from "./middlewares/errorHandler.js";
+import { requestLogger } from "./middlewares/requestLogger.js";
 import { getAllowedOrigins } from "./config/cors.js";
 
 const app = express();
 
 const allowedOrigins = getAllowedOrigins();
+
+app.use(requestLogger);
 
 app.use(
   cors({
@@ -33,5 +37,7 @@ app.use("/api/accounts", accountRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/security-activities", securityActivityRoutes);
 app.use("/api/virtual-card", virtualCardRoutes);
+
+app.use(errorHandler);
 
 export default app;
