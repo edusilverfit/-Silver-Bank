@@ -9,7 +9,7 @@ export function getApiBaseUrl(
     ? PRODUCTION_API_URL
     : "http://localhost:3001/api";
 
-  return (configuredUrl?.trim() || fallbackUrl).replace(/\\/+$/, "");
+  return (configuredUrl?.trim() || fallbackUrl).replace(/\/+$/, "");
 }
 
 const API_URL = getApiBaseUrl(
