@@ -132,11 +132,6 @@ const totalExpenses = completedTransactions
 
 const currentBalance = Number(account.balance);
 
-const formatBRL = (value: number) =>
-  value.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
 
     generateAccountStatementPdf(res, account, transactions, {
       totalIncome,
