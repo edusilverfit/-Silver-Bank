@@ -94,13 +94,59 @@ Após o primeiro deploy, validar:
 8. Publicar frontend e executar smoke tests ponta a ponta.
 9. Só depois da validação, decidir a automação de CD e os controles de deploy/rollback.
 
+## Continuous Deployment (GitHub Actions → Railway)
+
+O workflow `.github/workflows/cd-railway.yml` implementa o deploy do backend após a CI:
+
+1. Aguarda o workflow `Silver Bank CI` terminar para um push na branch `main`.
+2. Só continua se a CI tiver conclusão `success` e a variável `RAILWAY_CD_ENABLED` estiver definida como `true`.
+3. Faz checkout do SHA exato que foi validado pela CI, evitando deployar um commit diferente.
+4. Envia somente o diretório `backend/` ao serviço Railway selecionado.
+5. Aguarda resposta HTTP de sucesso em `/api/health`; se a API não ficar saudável em até 10 minutos, o job falha.
+6. Usa concorrência serializada para impedir que dois deploys de produção sejam executados simultaneamente.
+
+O workflow não executa em Pull Requests. Até que as configurações e credenciais sejam cadastradas, ele permanece desabilitado pelo gate `RAILWAY_CD_ENABLED`.
+
+### Configuração necessária no GitHub
+
+Criar o Environment `production` em Settings → Environments. Recomenda-se configurar proteção/aprovação do ambiente antes de habilitar deploy de produção.
+
+No Environment `production`, cadastrar:
+
+**Secret**
+- `RAILWAY_TOKEN`: Project Token do Railway, criado para o projeto e ambiente de produção. Não usar token pessoal/account-wide.
+
+**Variables**
+- `RAILWAY_CD_ENABLED`: `true` para habilitar o deploy automático (manter `false` ou ausente enquanto a infraestrutura não estiver pronta).
+- `RAILWAY_PROJECT_ID`: ID do projeto Railway.
+- `RAILWAY_ENVIRONMENT`: nome do ambiente Railway, normalmente `production`.
+- `RAILWAY_SERVICE_ID`: ID do serviço de backend.
+- `RAILWAY_PUBLIC_URL`: URL pública HTTPS da API, sem o sufixo `/api`, usada pelo smoke test.
+
+O serviço deve ter Root Directory `/backend`, e o projeto/ambiente/serviço precisam corresponder ao token e às variáveis cadastradas. O comando do workflow usa a Railway CLI em modo CI.
+
+**Fonte única de deploy:** se o serviço também estiver conectado ao GitHub com autodeploy nativo habilitado, desabilitar esse autodeploy para evitar dois deploys concorrentes. O GitHub Actions será o único mecanismo de deploy do backend.
+
+O token de projeto é restrito ao ambiente e é o mecanismo recomendado pela Railway para automação via CLI. O workflow não cria projeto, serviço, banco, domínio ou secrets no Railway.
+
+### Migrations
+
+Por enquanto, o script `npm start` continua executando `npm run migrate:deploy` antes de iniciar a API. O workflow serializa os deploys e a configuração inicial deve usar apenas uma réplica. Não configurar simultaneamente um Pre-deploy Command de migrations no Railway: isso duplicaria a execução.
+
+Antes de aumentar réplicas ou adotar deploys concorrentes, separar migrations do start e configurar um único Pre-deploy Command no Railway, garantindo que o Prisma CLI esteja presente na imagem de execução.
+
+### Escopo atual
+
+Este workflow automatiza o **backend no Railway**. O frontend permanece hospedado na Vercel; o deploy do frontend deve continuar pela integração Git da Vercel já configurada ou ser automatizado separadamente após confirmar o projeto e os tokens disponíveis. Nenhum deploy é iniciado enquanto o gate e as credenciais não estiverem configurados.
+
 ## Segurança e decisões ainda necessárias
 
 - Não armazenar secrets, tokens, senhas ou URLs com credenciais no Git.
-- Não habilitar deploy automático de produção antes de configurar ambiente, domínio, variáveis, backups e rollback.
+- Manter `RAILWAY_CD_ENABLED` desabilitado até configurar ambiente, domínio, variáveis, backups, rollback e proteção do Environment `production`.
 - Manter CI obrigatória em Pull Requests para `main`; deploy não deve executar em PRs.
 - Separar migrations do start antes de escalar o backend.
 - Definir alertas de custo/uso do Railway e monitoramento de erros.
+- Confirmar que o autodeploy nativo do Railway está desabilitado quando o GitHub Actions for o único mecanismo de deploy.
 - Testar restauração de backup e documentar RPO/RTO.
 - Configurar domínio final e origens CORS exatas.
 
