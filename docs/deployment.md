@@ -1,85 +1,115 @@
 # Preparação de deploy e CD
 
-Este documento registra o contrato de configuração para preparar o deploy do Silver Bank. Ele não habilita deploy automático nem presume que um provedor esteja conectado.
+Este documento descreve a configuração planejada para o Silver Bank. A preparação no repositório não cria serviços, não cadastra segredos e não publica ambientes.
 
-## Arquitetura identificada
+## Arquitetura-alvo
 
-- **Frontend:** aplicação React + Vite em `frontend/`. Já existe `frontend/vercel.json` com rewrite para suportar rotas do SPA. A configuração do repositório é compatível com hospedagem na Vercel, mas o vínculo do projeto e o deploy de produção precisam ser confirmados no painel do provedor.
-- **Backend:** API Express + TypeScript em `backend/`, executada em Node.js e conectada ao PostgreSQL por Prisma 7.
-- **Banco:** PostgreSQL. A CI valida migrations e integração com PostgreSQL 16.
-- **CI:** `.github/workflows/ci.yml` executa testes, integração, TypeScript e build. Ainda não há workflow de CD neste repositório.
+- **Frontend:** React + Vite em `frontend/`, mantendo a Vercel como hospedagem planejada.
+- **Backend:** API Express + TypeScript em `backend/`, hospedada no Railway.
+- **Banco:** PostgreSQL gerenciado no Railway.
+- **CI:** `.github/workflows/ci.yml` valida backend, PostgreSQL, TypeScript, testes frontend e build. O deploy permanece separado da CI.
 
-## Configuração de build
+O monorepo deve ter serviços independentes. O serviço Railway do backend deve usar `/backend` como Root Directory. O frontend continua sendo publicado pela Vercel a partir de `/frontend`.
 
-### Frontend
+## Serviço Backend no Railway
 
-- Diretório raiz do projeto: `frontend`
-- Instalação: `npm ci`
-- Build: `npm run build`
-- Diretório de saída: `dist`
-- Variável de ambiente de build: `VITE_API_URL`, apontando para a URL pública da API com o prefixo `/api`.
+Configuração inicial prevista para o serviço conectado ao repositório GitHub:
 
-Exemplo: `VITE_API_URL=https://api.seudominio.com/api`.
+| Configuração | Valor |
+| --- | --- |
+| Source | Repositório `edusilverfit/-Silver-Bank`, branch `main` |
+| Root Directory | `/backend` |
+| Builder | Railpack (detecção padrão) |
+| Install Command | `npm ci` |
+| Build Command | `npm run build` |
+| Start Command | `npm start` |
+| Healthcheck Path | `/api/health` |
+| Replicas iniciais | 1 |
 
-### Backend
+O backend já escuta em `0.0.0.0` e usa `process.env.PORT`, conforme esperado por um serviço web Railway. O build compila TypeScript para `backend/dist`; o script de start executa as migrations e inicia `dist/src/server.js`.
 
-- Diretório de trabalho: `backend`
-- Versão de Node.js: 22 (a mesma linha principal usada pela CI para build e testes unitários)
-- Instalação: `npm ci`
-- Build: `npm run build`
-- Inicialização atual: `npm start`
-- Migrações: `npm run migrate:deploy`
+**Importante sobre migrations e escala:** atualmente `npm start` executa `npm run migrate:deploy` antes de iniciar o servidor. Isso é adequado apenas para a primeira preparação com uma réplica. Antes de habilitar múltiplas réplicas ou concorrência de deploys, devemos separar migrations do start e executá-las uma única vez em um passo de pre-deploy/release. Não configurar um segundo comando de migration em paralelo enquanto o start ainda executa migrations, pois isso duplicaria a execução. A separação exige também garantir que o Prisma CLI esteja disponível no ambiente em que o comando de release roda.
 
-O script atual de inicialização executa `migrate:deploy` antes de iniciar o servidor. Antes de ativar réplicas ou deploys com múltiplas instâncias, devemos definir o comando de release/migration do provedor para executar migrations uma única vez e separar esse passo do start da aplicação.
+Não adicionamos `railway.toml` ou `railway.json`: a documentação atual do Railway marca Config as Code como depreciado para novos serviços e recomenda a abordagem atual de Infrastructure as Code. Para este repositório conectado diretamente via GitHub, a configuração inicial deve ser aplicada nas configurações do serviço Railway, evitando introduzir um arquivo legado que não será aceito por novos serviços.
 
-## Variáveis de ambiente
+## PostgreSQL no Railway
 
-### Backend
+1. Criar um serviço PostgreSQL no mesmo projeto e ambiente do backend.
+2. Usar a conexão privada entre os serviços sempre que possível.
+3. Definir `DATABASE_URL` do backend como referência à variável de conexão do serviço PostgreSQL, sem copiar credenciais para o repositório.
+4. Se for usado pooler para conexões da aplicação, configurar `DIRECT_URL` com a conexão direta para operações Prisma/migrations. O arquivo `backend/prisma7.config.ts` usa `DIRECT_URL || DATABASE_URL` para o datasource.
+5. Configurar backups automáticos, retenção e, conforme o plano, recuperação point-in-time. Fazer um teste real de restauração antes de tratar o banco como pronto para produção.
 
-| Variável | Obrigatória | Finalidade |
-| --- | --- | --- |
-| `DATABASE_URL` | Sim | Conexão PostgreSQL usada pela aplicação. |
-| `DIRECT_URL` | Não | Conexão direta para migrations quando `DATABASE_URL` usar pooler. |
-| `JWT_SECRET` | Sim | Segredo de assinatura dos tokens JWT. Deve ser forte, aleatório e exclusivo por ambiente. |
-| `FRONTEND_URL` | Sim para recuperação de senha | URL pública do frontend usada nos links de recuperação de senha. |
-| `CORS_ORIGIN` | Sim em produção | Lista de origens permitidas, separadas por vírgula, sem caminhos. |
-| `PORT` | Não | Porta HTTP; o provedor normalmente injeta esse valor. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Para e-mail | Credenciais e parâmetros do serviço SMTP. |
+Começar com uma única réplica de backend. Não ativar alta disponibilidade, pooling adicional ou réplicas sem dimensionar conexões e validar o comportamento transacional do Prisma.
 
-Nunca armazenar valores reais, tokens, senhas ou strings de conexão no Git. Configurar segredos no painel do provedor ou em GitHub Environments/Secrets, conforme o fluxo escolhido.
+## Variáveis do Backend
 
-### Frontend
+Cadastrar no serviço Railway, nunca no Git:
 
 | Variável | Obrigatória | Finalidade |
 | --- | --- | --- |
-| `VITE_API_URL` | Sim em produção | URL pública da API, incluindo `/api`. |
+| `DATABASE_URL` | Sim | URL PostgreSQL usada pela aplicação. |
+| `DIRECT_URL` | Condicional | Conexão direta para Prisma quando a URL principal usar pooler. |
+| `JWT_SECRET` | Sim | Segredo forte, aleatório e exclusivo por ambiente. |
+| `FRONTEND_URL` | Sim | Origem pública usada nos links de recuperação de senha. |
+| `CORS_ORIGIN` | Sim | Origens permitidas, separadas por vírgula e sem caminhos. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Para e-mail | Configuração do serviço SMTP. |
+| `NODE_ENV` | Recomendado | Definir como `production`. |
+| `PORT` | Não cadastrar manualmente | O Railway injeta a porta; o servidor já lê essa variável. |
 
-Variáveis `VITE_*` são incorporadas ao bundle do navegador e não podem conter segredos.
+A `CORS_ORIGIN` deve conter somente a origem efetiva do frontend, por exemplo `https://app.seudominio.com`, sem caminho ou barra final. Durante validação, adicionar apenas domínios de preview que realmente precisem acessar a API.
 
-## Health checks e banco
+## Frontend na Vercel
+
+- Root Directory: `frontend`.
+- Install: `npm ci`.
+- Build: `npm run build`.
+- Output: `dist`.
+- Build Environment Variable: `VITE_API_URL=https://<dominio-publico-do-backend>/api`.
+
+Após gerar o domínio público do backend no Railway, atualizar `VITE_API_URL`, `FRONTEND_URL` e `CORS_ORIGIN` com os domínios definitivos. Variáveis `VITE_*` são incorporadas ao bundle do navegador e nunca devem conter segredos.
+
+## Health checks e validação
 
 - Endpoint de liveness existente: `GET /api/health`.
-- Endpoint de diagnóstico do banco existente: `GET /api/database`. Ele executa uma consulta ao PostgreSQL e retorna status da conexão.
-- O endpoint de diagnóstico do banco não deve ser usado como endpoint público de monitoramento sem revisão de segurança e política de exposição.
-- O health check de produção deve validar a disponibilidade da aplicação; a estratégia de readiness com dependência do banco será definida junto ao provedor.
+- Endpoint de diagnóstico do banco: `GET /api/database`; executa uma consulta PostgreSQL, mas não deve ser exposto como health check público sem revisão de segurança.
+- O health check Railway deve usar `/api/health` para confirmar que a aplicação iniciou. Esse endpoint não valida disponibilidade do banco; a conectividade deve ser validada separadamente antes da liberação do tráfego de produção.
 
-## Ordem segura de implantação
+Após o primeiro deploy, validar:
+1. Logs de inicialização sem erros e resposta HTTP 200 em `/api/health`.
+2. Conectividade PostgreSQL e execução das migrations.
+3. CORS a partir do domínio real do frontend.
+4. Login, autenticação, recuperação de senha e operações financeiras em ambiente controlado.
+5. Política de backup e restauração do PostgreSQL.
 
-1. Provisionar PostgreSQL e configurar backups, retenção e acesso restrito.
-2. Configurar as variáveis do backend e validar conectividade.
-3. Executar migrations com `npm run migrate:deploy` em um passo controlado de release.
-4. Fazer build e deploy do backend.
-5. Validar health check e logs.
-6. Configurar `VITE_API_URL` no frontend e publicar o frontend.
-7. Validar CORS, autenticação, recuperação de senha e fluxos principais.
-8. Manter rollback da aplicação separado de rollback de schema; migrations destrutivas exigem estratégia expand/contract.
+## Ordem de implantação
 
-## Decisões pendentes antes de ativar CD
+1. Criar o projeto e o ambiente Railway.
+2. Provisionar PostgreSQL, configurar backups e obter a conexão privada.
+3. Criar o serviço backend apontando para `main`, Root Directory `/backend`, com os comandos e health check acima.
+4. Cadastrar secrets e variáveis de ambiente.
+5. Fazer o primeiro deploy com uma réplica e validar migrations, logs e health check.
+6. Gerar domínio público para a API.
+7. Configurar `VITE_API_URL` na Vercel e ajustar `FRONTEND_URL` e `CORS_ORIGIN` no Railway.
+8. Publicar frontend e executar smoke tests ponta a ponta.
+9. Só depois da validação, decidir a automação de CD e os controles de deploy/rollback.
 
-- Confirmar o projeto/conta Vercel e os domínios oficiais do frontend.
-- Definir o provedor do backend (ou confirmar um já existente) e seu ambiente de produção.
-- Definir o provedor PostgreSQL, URL pooled/direct e política de backups.
-- Cadastrar secrets e variáveis nos ambientes de produção.
-- Definir domínio público da API e origens CORS definitivas.
+## Segurança e decisões ainda necessárias
 
-Até essas decisões serem confirmadas, nenhuma automação fará deploy de produção.
+- Não armazenar secrets, tokens, senhas ou URLs com credenciais no Git.
+- Não habilitar deploy automático de produção antes de configurar ambiente, domínio, variáveis, backups e rollback.
+- Manter CI obrigatória em Pull Requests para `main`; deploy não deve executar em PRs.
+- Separar migrations do start antes de escalar o backend.
+- Definir alertas de custo/uso do Railway e monitoramento de erros.
+- Testar restauração de backup e documentar RPO/RTO.
+- Configurar domínio final e origens CORS exatas.
+
+Nenhum serviço Railway ou Vercel foi criado ou alterado por esta preparação. Nenhum deploy de produção foi iniciado.
+
+## Referências oficiais
+
+- [Railway: Deploying a Monorepo](https://docs.railway.com/deployments/monorepo)
+- [Railway: Build Configuration](https://docs.railway.com/builds/build-configuration)
+- [Railway: Healthchecks](https://docs.railway.com/deployments/healthchecks)
+- [Railway: Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)
+- [Railway: Config as Code (deprecation notice)](https://docs.railway.com/config-as-code)
