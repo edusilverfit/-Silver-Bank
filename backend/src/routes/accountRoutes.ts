@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { randomInt } from "node:crypto";
+import { createAccount, getAccount } from "../controllers/accountController.js";
 import PDFDocument from "pdfkit";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../config/prisma.js";
@@ -21,120 +21,9 @@ import {
 
 const router = Router();
 
-// CRIAR CONTA BANCÁRIA
-router.post("/", authMiddleware, async (req: AuthRequest, res) => {
-  try {
-    if (!req.userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Usuário não autenticado.",
-      });
-    }
-
-    // Verifica se o usuário já possui uma conta
-    const existingAccount = await prisma.account.findFirst({
-      where: {
-        userId: req.userId,
-      },
-    });
-
-    if (existingAccount) {
-      return res.status(409).json({
-        success: false,
-        message: "Este usuário já possui uma conta bancária.",
-      });
-    }
-
-    // Gera número aleatório de 8 dígitos
-    const accountNumber = randomInt(10000000, 100000000).toString();
-
-    // Cria a conta
-    const account = await prisma.account.create({
-      data: {
-        accountNumber,
-        userId: req.userId,
-      },
-      select: {
-        id: true,
-        accountNumber: true,
-        balance: true,
-        createdAt: true,
-      },
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Conta bancária criada com sucesso!",
-      account,
-    });
-  } catch (error) {
-    // Prisma 7 com o adapter PostgreSQL pode não expor meta.target;
-    // o código P2002 ainda identifica a violação de unicidade.
-    if (
-      error !== null &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      return res.status(409).json({
-        success: false,
-        message: "Este usuário já possui uma conta bancária.",
-      });
-    }
-
-    console.error("Erro ao criar conta:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Erro interno ao criar conta bancária.",
-    });
-  }
-});
-
-// CONSULTAR CONTA BANCÁRIA
-router.get("/", authMiddleware, async (req: AuthRequest, res) => {
-  try {
-    if (!req.userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Usuário não autenticado.",
-      });
-    }
-
-    const account = await prisma.account.findFirst({
-      where: {
-        userId: req.userId,
-      },
-      select: {
-        id: true,
-        accountNumber: true,
-        balance: true,
-        createdAt: true,
-      },
-    });
-
-    if (!account) {
-      return res.status(404).json({
-        success: false,
-        message: "Nenhuma conta bancária encontrada.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Dados bancários encontrados!",
-      account,
-    });
-  } catch (error) {
-    console.error("Erro ao consultar conta:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao consultar dados bancários.",
-    });
-  }
-});
-
+// Gerenciamento da conta bancária
+router.post("/", authMiddleware, createAccount);
+router.get("/", authMiddleware, getAccount);
 
 // REALIZAR DEPÓSITO
 router.post("/deposit", authMiddleware, async (req: AuthRequest, res) => {
