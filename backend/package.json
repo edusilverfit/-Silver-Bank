@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate --config prisma7.config.ts && tsc",
-    "start": "npm run migrate:deploy && node dist/src/server.js",
+    "start": "node scripts/start.js",
     "test": "jest --runInBand",
     "test:coverage": "jest --coverage --runInBand --testPathIgnorePatterns=accountRoutes.integration.test.ts",
     "migrate:deploy": "prisma migrate deploy --config prisma7.config.ts",
-    "test:integration": "node --import tsx --test src/routes/accountRoutes.integration.test.ts"
+    "test:integration": "node --import tsx --test src/routes/accountRoutes.integration.test.ts",
+    "test:startup": "node --test scripts/start.test.js"
   },
   "keywords": [],
   "author": "",
