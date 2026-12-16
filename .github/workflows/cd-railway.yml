@@ -56,7 +56,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          railway up ./backend \
+          # Railway's service Root Directory is already configured as /backend.
+          # Deploy from the repository root; passing ./backend triggers a CLI
+          # "prefix not found" error with relative upload paths.
+          railway up \
             --project "$RAILWAY_PROJECT_ID" \
             --environment "$RAILWAY_ENVIRONMENT" \
             --service "$RAILWAY_SERVICE_ID" \
