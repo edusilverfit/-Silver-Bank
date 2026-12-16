@@ -13,7 +13,7 @@ import virtualCardRoutes from "./routes/virtualCardRoutes.js";
 import authRateLimit from "./middlewares/authRateLimit.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
-import { getAllowedOrigins } from "./config/cors.js";
+import { getAllowedOrigins, isAllowedOrigin } from "./config/cors.js";
 
 const app = express();
 
@@ -23,7 +23,14 @@ app.use(requestLogger);
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin || isAllowedOrigin(origin, allowedOrigins)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(null, false);
+    },
     credentials: true,
   }),
 );

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
-import { getAllowedOrigins } from "./cors.js";
+import { getAllowedOrigins, isAllowedOrigin } from "./cors.js";
 
 describe("getAllowedOrigins", () => {
   test("uses the existing origins when no environment value is configured", () => {
@@ -24,5 +24,31 @@ describe("getAllowedOrigins", () => {
     expect(getAllowedOrigins("https://silver-bank.example, ,")).toEqual([
       "https://silver-bank.example",
     ]);
+  });
+});
+
+describe("isAllowedOrigin", () => {
+  test("allows configured origins", () => {
+    expect(
+      isAllowedOrigin("https://silver-bank.example", ["https://silver-bank.example"]),
+    ).toBe(true);
+  });
+
+  test("allows generated Vercel preview URLs for the SilverBank frontend", () => {
+    expect(
+      isAllowedOrigin(
+        "https://frontend-8x8wnz15u-eduardo-akere.vercel.app",
+        [],
+      ),
+    ).toBe(true);
+  });
+
+  test("rejects unrelated Vercel projects and insecure preview origins", () => {
+    expect(
+      isAllowedOrigin("https://other-project-123-eduardo-akere.vercel.app", []),
+    ).toBe(false);
+    expect(
+      isAllowedOrigin("http://frontend-8x8wnz15u-eduardo-akere.vercel.app", []),
+    ).toBe(false);
   });
 });

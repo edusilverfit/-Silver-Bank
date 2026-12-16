@@ -5,6 +5,9 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://frontend-git-main-eduardo-akere.vercel.app",
 ];
 
+const VERCEL_PREVIEW_ORIGIN =
+  /^https:\/\/frontend-[a-z0-9-]+-eduardo-akere\.vercel\.app$/;
+
 export function getAllowedOrigins(
   configuredOrigins = process.env.CORS_ORIGIN,
 ): string[] {
@@ -16,4 +19,11 @@ export function getAllowedOrigins(
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+}
+
+export function isAllowedOrigin(
+  origin: string,
+  allowedOrigins = getAllowedOrigins(),
+): boolean {
+  return allowedOrigins.includes(origin) || VERCEL_PREVIEW_ORIGIN.test(origin);
 }
