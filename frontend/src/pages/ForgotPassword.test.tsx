@@ -56,4 +56,28 @@ describe("ForgotPassword", () => {
 
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  test("desabilita o envio enquanto a solicitação está em andamento", async () => {
+    let resolveRequest!: (value: { message: string }) => void;
+    mockedApiRequest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    render(<ForgotPassword onBack={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText("Digite seu e-mail"), {
+      target: { value: "cliente@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar link de recuperação" }));
+
+    expect(screen.getByRole("button", { name: "Enviando..." })).toBeDisabled();
+
+    resolveRequest({ message: "Solicitação recebida." });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Enviar link de recuperação" })).toBeEnabled();
+    });
+  });
+
 });
