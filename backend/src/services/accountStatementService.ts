@@ -25,11 +25,10 @@ export function isStatementTransactionType(
   );
 }
 
-export function buildPdfStatementWhere(
+function buildBaseStatementWhere(
   accountId: string,
   type?: StatementTransactionType,
-  startDate?: Date,
-  search = ""
+  startDate?: Date
 ): Prisma.TransactionWhereInput {
   return {
     OR: [
@@ -44,11 +43,22 @@ export function buildPdfStatementWhere(
           },
         }
       : {}),
+  };
+}
+
+export function buildPdfStatementWhere(
+  accountId: string,
+  type?: StatementTransactionType,
+  startDate?: Date,
+  search = ""
+): Prisma.TransactionWhereInput {
+  return {
+    ...buildBaseStatementWhere(accountId, type, startDate),
     ...(search
       ? {
           description: {
             contains: search,
-            mode: "insensitive",
+            mode: "insensitive" as const,
           },
         }
       : {}),
@@ -71,18 +81,7 @@ export function buildJsonStatementWhere(
   });
 
   return {
-    OR: [
-      { fromAccountId: accountId },
-      { toAccountId: accountId },
-    ],
-    ...(type ? { type } : {}),
-    ...(startDate
-      ? {
-          createdAt: {
-            gte: startDate,
-          },
-        }
-      : {}),
+    ...buildBaseStatementWhere(accountId, type, startDate),
     ...(search
       ? {
           AND: [
@@ -91,7 +90,7 @@ export function buildJsonStatementWhere(
                 {
                   description: {
                     contains: search,
-                    mode: "insensitive",
+                    mode: "insensitive" as const,
                   },
                 },
                 ...(matchingTypes.length > 0
