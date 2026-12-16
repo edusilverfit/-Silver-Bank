@@ -3,6 +3,12 @@ import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../config/prisma.js";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware.js";
 import { generateAccountStatementPdf } from "../services/accountStatementPdfService.js";
+import {
+  allowedStatementTypes,
+  buildJsonStatementWhere,
+  buildPdfStatementWhere,
+  isStatementTransactionType,
+} from "../services/accountStatementService.js";
 
 const router = Router();
 
@@ -36,107 +42,72 @@ router.get("/statement/pdf", authMiddleware, async (req: AuthRequest, res) => {
       });
     }
 
-   const requestedType =
-  typeof req.query.type === "string" ? req.query.type : undefined;
+    const requestedType =
+      typeof req.query.type === "string" ? req.query.type : undefined;
 
-const allowedTypes = [
-  "DEPOSIT",
-  "WITHDRAWAL",
-  "PIX",
-  "TRANSFER",
-] as const;
+    if (requestedType && !isStatementTransactionType(requestedType)) {
+      return res.status(400).json({
+        success: false,
+        message: "Tipo de transação inválido.",
+      });
+    }
 
-if (
-  requestedType &&
-  !allowedTypes.includes(requestedType as (typeof allowedTypes)[number])
-) {
-  return res.status(400).json({
-    success: false,
-    message: "Tipo de transação inválido.",
-  });
-}
+    const requestedStartDate =
+      typeof req.query.startDate === "string"
+        ? req.query.startDate
+        : undefined;
+    const startDate = requestedStartDate
+      ? new Date(requestedStartDate)
+      : undefined;
 
-const requestedStartDate =
-  typeof req.query.startDate === "string"
-    ? req.query.startDate
-    : undefined;
+    if (startDate && Number.isNaN(startDate.getTime())) {
+      return res.status(400).json({
+        success: false,
+        message: "Data inicial inválida.",
+      });
+    }
 
-const startDate = requestedStartDate
-  ? new Date(requestedStartDate)
-  : undefined;
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
 
-if (startDate && Number.isNaN(startDate.getTime())) {
-  return res.status(400).json({
-    success: false,
-    message: "Data inicial inválida.",
-  });
-}
+    const where = buildPdfStatementWhere(
+      account.id,
+      requestedType,
+      startDate,
+      search
+    );
 
-const search =
-  typeof req.query.search === "string"
-    ? req.query.search.trim()
-    : "";
-
-const transactions = await prisma.transaction.findMany({
-  where: {
-    OR: [
-      { fromAccountId: account.id },
-      { toAccountId: account.id },
-    ],
-
-    ...(requestedType
-      ? {
-          type: requestedType as (typeof allowedTypes)[number],
-        }
-      : {}),
-
-    ...(startDate
-      ? {
-          createdAt: {
-            gte: startDate,
-          },
-        }
-      : {}),
-
-    ...(search
-      ? {
-          description: {
-            contains: search,
-            mode: "insensitive" as const,
-          },
-        }
-      : {}),
-  },
-  orderBy: {
-    createdAt: "desc",
-  },
-});
+    const transactions = await prisma.transaction.findMany({
+      where,
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
 
     const completedTransactions = transactions.filter(
-  (transaction) => transaction.status === "COMPLETED"
-);
+      (transaction) => transaction.status === "COMPLETED"
+    );
 
-const totalIncome = completedTransactions
-  .filter((transaction) => transaction.toAccountId === account.id)
-  .reduce(
-    (total, transaction) => total + Number(transaction.amount),
-    0
-  );
+    const totalIncome = completedTransactions
+      .filter((transaction) => transaction.toAccountId === account.id)
+      .reduce(
+        (total, transaction) => total + Number(transaction.amount),
+        0
+      );
 
-const totalExpenses = completedTransactions
-  .filter((transaction) => transaction.fromAccountId === account.id)
-  .reduce(
-    (total, transaction) => total + Number(transaction.amount),
-    0
-  );
-
-const currentBalance = Number(account.balance);
-
+    const totalExpenses = completedTransactions
+      .filter((transaction) => transaction.fromAccountId === account.id)
+      .reduce(
+        (total, transaction) => total + Number(transaction.amount),
+        0
+      );
 
     generateAccountStatementPdf(res, account, transactions, {
       totalIncome,
       totalExpenses,
-      currentBalance,
+      currentBalance: Number(account.balance),
     });
   } catch (error) {
     console.error("Erro ao gerar extrato PDF:", error);
@@ -161,24 +132,21 @@ router.get("/statement", authMiddleware, async (req: AuthRequest, res) => {
       });
     }
 
-    // Busca a conta do cliente autenticado
-
     const requestedStartDate = req.query.startDate;
+    let startDate: Date | undefined;
 
-let startDate: Date | undefined;
+    if (typeof requestedStartDate === "string") {
+      const parsedDate = new Date(requestedStartDate);
 
-if (typeof requestedStartDate === "string") {
-  const parsedDate = new Date(requestedStartDate);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return res.status(400).json({
+          success: false,
+          message: "Data inicial inválida.",
+        });
+      }
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return res.status(400).json({
-      success: false,
-      message: "Data inicial inválida.",
-    });
-  }
-
-  startDate = parsedDate;
-}
+      startDate = parsedDate;
+    }
 
     const account = await prisma.account.findFirst({
       where: {
@@ -197,76 +165,25 @@ if (typeof requestedStartDate === "string") {
     const limit = 10;
     const skip = (page - 1) * limit;
 
-    // Busca as movimentações da conta
-    const allowedTypes = [
-  "DEPOSIT",
-  "WITHDRAWAL",
-  "PIX",
-  "TRANSFER",
-] as const;
-
-const requestedType = req.query.type;
-
-const transactionType =
-  typeof requestedType === "string" &&
-  allowedTypes.includes(requestedType as (typeof allowedTypes)[number])
-    ? (requestedType as (typeof allowedTypes)[number])
-    : undefined;
+    const requestedType = req.query.type;
+    const transactionType =
+      typeof requestedType === "string" &&
+      isStatementTransactionType(requestedType)
+        ? requestedType
+        : undefined;
 
     const requestedSearch = req.query.search;
+    const search =
+      typeof requestedSearch === "string"
+        ? requestedSearch.trim()
+        : "";
 
-const search =
-  typeof requestedSearch === "string"
-    ? requestedSearch.trim()
-    : "";
-
-const typeLabels: Record<(typeof allowedTypes)[number], string> = {
-  DEPOSIT: "Depósito",
-  WITHDRAWAL: "Saque",
-  PIX: "Pix",
-  TRANSFER: "Transferência",
-};
-
-const matchingTypes = allowedTypes.filter((type) => {
-  return (
-    type.toLowerCase().includes(search.toLowerCase()) ||
-    typeLabels[type].toLowerCase().includes(search.toLowerCase())
-  );
-});
-
-    const where: Prisma.TransactionWhereInput = {
-      OR: [
-        { fromAccountId: account.id },
-        { toAccountId: account.id },
-      ],
-      ...(transactionType ? { type: transactionType } : {}),
-      ...(startDate
-        ? {
-            createdAt: {
-              gte: startDate,
-            },
-          }
-        : {}),
-      ...(search
-        ? {
-            AND: [
-              {
-                OR: [
-                  {
-                    description: {
-                      contains: search,
-                      mode: "insensitive",
-                    },
-                  },
-                  ...(matchingTypes.length > 0
-                    ? [{ type: { in: matchingTypes } }]
-                    : []),
-                ],
-              },
-            ],
-          }
-        : {}),
-    };
+    const where: Prisma.TransactionWhereInput = buildJsonStatementWhere(
+      account.id,
+      transactionType,
+      startDate,
+      search
+    );
 
     const [transactions, total] = await Promise.all([
       prisma.transaction.findMany({
@@ -305,7 +222,6 @@ const matchingTypes = allowedTypes.filter((type) => {
         totalPages: Math.ceil(total / limit),
       },
     });
-
   } catch (error) {
     console.error("Erro ao consultar extrato:", error);
 
@@ -315,8 +231,5 @@ const matchingTypes = allowedTypes.filter((type) => {
     });
   }
 });
-
-
-// REALIZAR SAQUE
 
 export default router;
