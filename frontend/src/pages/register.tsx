@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../services/api";
 
 interface RegisterProps {
@@ -15,6 +15,15 @@ function Register({ onBack, onSuccess }: RegisterProps) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (successTimeoutRef.current !== null) {
+        clearTimeout(successTimeoutRef.current);
+      }
+    };
+  }, []);
 
   async function handleRegister(
     event: React.FormEvent<HTMLFormElement>
@@ -48,7 +57,8 @@ function Register({ onBack, onSuccess }: RegisterProps) {
 
       setSuccess(data.message || "Cadastro realizado com sucesso!");
 
-      setTimeout(() => {
+      successTimeoutRef.current = setTimeout(() => {
+        successTimeoutRef.current = null;
         onSuccess();
       }, 1500);
 
