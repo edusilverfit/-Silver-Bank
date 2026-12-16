@@ -376,6 +376,7 @@ describe("Dashboard", () => {
   test("atualiza perfil com dados válidos", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
+    fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
 
     await waitFor(() => {
       expect(screen.getByLabelText("Nome completo")).toHaveValue("Cliente Silver");
