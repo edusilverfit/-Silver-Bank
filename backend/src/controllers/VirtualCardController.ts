@@ -1,21 +1,18 @@
-import { Response } from "express";
+import type { Response } from "express";
 import type { AuthRequest } from "../middlewares/authMiddleware.js";
-
 import {
   getOrCreateVirtualCards,
   blockVirtualCard,
   unblockVirtualCard,
 } from "../services/virtualCardService.js";
+import { getAuthenticatedUserId } from "../utils/authenticatedUser.js";
 
 // Consultar cartões virtuais
 export async function getVirtualCard(req: AuthRequest, res: Response) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({ message: "Usuário não autenticado." });
-    }
-
     const cards = await getOrCreateVirtualCards(userId);
     const card = cards.find((item) => item.modality === "DEBIT");
 
@@ -31,13 +28,10 @@ export async function getVirtualCard(req: AuthRequest, res: Response) {
 
 // Bloquear cartão de débito
 export async function blockCard(req: AuthRequest, res: Response) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({ message: "Usuário não autenticado." });
-    }
-
     const card = await blockVirtualCard(userId);
 
     return res.status(200).json({
@@ -55,13 +49,10 @@ export async function blockCard(req: AuthRequest, res: Response) {
 
 // Desbloquear cartão de débito
 export async function unblockCard(req: AuthRequest, res: Response) {
+  const userId = getAuthenticatedUserId(req, res);
+  if (!userId) return;
+
   try {
-    const userId = req.userId;
-
-    if (!userId) {
-      return res.status(401).json({ message: "Usuário não autenticado." });
-    }
-
     const card = await unblockVirtualCard(userId);
 
     return res.status(200).json({
