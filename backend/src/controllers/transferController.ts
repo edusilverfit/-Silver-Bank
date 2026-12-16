@@ -238,7 +238,7 @@ export async function transfer(req: AuthRequest, res: Response) {
           status: 409,
           message: "Saldo insuficiente para realizar a transferência.",
         },
-      };;
+    };
 
     if (sendKnownError(res, error, errors)) return;
 
