@@ -81,6 +81,16 @@ describe("accountRoutes - PostgreSQL integration", () => {
     await prisma.transaction.deleteMany({
       where: {
         OR: [
+          { fromAccount: { userId: "pix-concurrency-recipient" } },
+          { toAccount: { userId: "pix-concurrency-recipient" } },
+        ],
+      },
+    });
+    await prisma.account.deleteMany({ where: { userId: "pix-concurrency-recipient" } });
+    await prisma.user.delete({ where: { id: "pix-concurrency-recipient" } }).catch(() => undefined);
+    await prisma.transaction.deleteMany({
+      where: {
+        OR: [
           { fromAccount: { userId: "financial-concurrency-recipient" } },
           { toAccount: { userId: "financial-concurrency-recipient" } },
         ],
@@ -258,6 +268,82 @@ describe("accountRoutes - PostgreSQL integration", () => {
     assert.equal(account?.balance.toString(), "300");
     assert.equal(withdrawals.length, 1);
     assert.ok(Number(account?.balance) >= 0);
+  });
+
+  it("impede Pix simultâneos que excedem o saldo e mantém os saldos consistentes", async () => {
+    const recipientUserId = "pix-concurrency-recipient";
+    await prisma.user.upsert({
+      where: { id: recipientUserId },
+      update: {},
+      create: {
+        id: recipientUserId,
+        name: "Pix Concurrency Recipient",
+        email: "pix-concurrency-recipient@silverbank.test",
+        password: "integration-test-password",
+      },
+    });
+
+    await prisma.transaction.deleteMany({
+      where: {
+        OR: [
+          { fromAccount: { userId: recipientUserId } },
+          { toAccount: { userId: recipientUserId } },
+        ],
+      },
+    });
+    await prisma.pixKey.deleteMany({
+      where: { account: { userId: recipientUserId } },
+    });
+    await prisma.account.deleteMany({ where: { userId: recipientUserId } });
+
+    const destination = await prisma.account.create({
+      data: {
+        userId: recipientUserId,
+        accountNumber: "77665544",
+        balance: "0.00",
+      },
+    });
+
+    await prisma.pixKey.create({
+      data: {
+        type: "CPF",
+        key: "12345678901",
+        accountId: destination.id,
+      },
+    });
+
+    const app = createApp();
+    const sendPix = (idempotencyKey: string) =>
+      request(app)
+        .post("/pix")
+        .set("Authorization", `Bearer ${token}`)
+        .set("Idempotency-Key", idempotencyKey)
+        .send({ key: "12345678901", amount: "700.00" });
+
+    const responses = await Promise.all([
+      sendPix("postgres-race-pix-0001"),
+      sendPix("postgres-race-pix-0002"),
+    ]);
+
+    assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+
+    const [origin, pixDestination, pixTransactions] = await Promise.all([
+      prisma.account.findUnique({ where: { accountNumber: "99887766" } }),
+      prisma.account.findUnique({ where: { accountNumber: "77665544" } }),
+      prisma.transaction.findMany({
+        where: {
+          fromAccount: { userId: integrationUserId },
+          toAccount: { userId: recipientUserId },
+          type: "PIX",
+          status: "COMPLETED",
+        },
+      }),
+    ]);
+
+    assert.equal(origin?.balance.toString(), "300");
+    assert.equal(pixDestination?.balance.toString(), "700");
+    assert.equal(pixTransactions.length, 1);
+    assert.ok(Number(origin?.balance) >= 0);
   });
 
   it("impede transferências simultâneas que excedem o saldo e mantém os saldos consistentes", async () => {
