@@ -9,7 +9,14 @@ export function getApiBaseUrl(
     ? PRODUCTION_API_URL
     : "http://localhost:3001/api";
 
-  return (configuredUrl?.trim() || fallbackUrl).replace(/\/+$/, "");
+  const normalizedUrl = configuredUrl ? configuredUrl.trim() : "";
+  let baseUrl = normalizedUrl || fallbackUrl;
+
+  while (baseUrl.endsWith("/")) {
+    baseUrl = baseUrl.slice(0, -1);
+  }
+
+  return baseUrl;
 }
 
 const API_URL = getApiBaseUrl(
