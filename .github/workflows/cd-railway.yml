@@ -1,0 +1,105 @@
+name: Silver Bank CD - Railway
+
+on:
+  workflow_run:
+    workflows:
+      - Silver Bank CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: railway-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy-backend:
+    name: Deploy backend to Railway
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      vars.RAILWAY_CD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/railwayapp/cli:latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT: ${{ vars.RAILWAY_ENVIRONMENT }}
+      RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_SERVICE_ID }}
+    steps:
+      - name: Checkout commit validated by CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Validate Railway configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for variable in RAILWAY_TOKEN RAILWAY_PROJECT_ID RAILWAY_ENVIRONMENT RAILWAY_SERVICE_ID; do
+            if [ -z "${!variable:-}" ]; then
+              echo "::error::Missing required GitHub secret or variable: ${variable}"
+              exit 1
+            fi
+          done
+
+      - name: Deploy backend to Railway
+        shell: bash
+        run: |
+          set -euo pipefail
+          railway up ./backend \
+            --project "$RAILWAY_PROJECT_ID" \
+            --environment "$RAILWAY_ENVIRONMENT" \
+            --service "$RAILWAY_SERVICE_ID" \
+            --ci
+
+  smoke-test:
+    name: Verify deployed backend
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 12
+    env:
+      RAILWAY_PUBLIC_URL: ${{ vars.RAILWAY_PUBLIC_URL }}
+    steps:
+      - name: Validate public API URL
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          case "$RAILWAY_PUBLIC_URL" in
+            https://*) ;;
+            *)
+              echo "::error::RAILWAY_PUBLIC_URL must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+      - name: Verify production health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          health_url="${RAILWAY_PUBLIC_URL%/}/api/health"
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error "$health_url"; then
+              echo
+              echo "Railway backend health check succeeded."
+              exit 0
+            fi
+
+            echo "Health check attempt ${attempt}/60 failed; waiting 10 seconds..."
+            sleep 10
+          done
+
+          echo "::error::Railway backend did not become healthy within 10 minutes."
+          exit 1
