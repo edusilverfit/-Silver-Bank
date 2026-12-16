@@ -29,6 +29,18 @@ export async function createAccount(req: AuthRequest, res: Response) {
   }
 
   try {
+    const existingAccount = await prisma.account.findFirst({
+      where: { userId: req.userId },
+      select: { id: true },
+    });
+
+    if (existingAccount) {
+      return res.status(409).json({
+        success: false,
+        message: "Este usuário já possui uma conta bancária.",
+      });
+    }
+
     const accountNumber = randomInt(10_000_000, 100_000_000).toString();
 
     const account = await prisma.account.create({
