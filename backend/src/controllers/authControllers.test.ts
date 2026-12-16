@@ -355,7 +355,7 @@ describe("authControllers", () => {
     }, "user-1") as never, res);
 
     expect(prismaMock.user.update).toHaveBeenCalledWith(expect.objectContaining({
-      data: { password: "hashed-password" },
+      data: { password: "hashed-password", tokenVersion: { increment: 1 } },
     }));
     expect(notificationMock.createNotification).toHaveBeenCalled();
     expect(securityMock.createSecurityActivity).toHaveBeenCalled();
