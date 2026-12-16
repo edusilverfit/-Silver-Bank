@@ -110,7 +110,7 @@ describe("Dashboard", () => {
   test("carrega e apresenta dados da conta e do cliente", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
 
-    expect(await screen.findByText("Visão geral")).toBeInTheDocument();
+    expect(await screen.findByText("Visão Geral")).toBeInTheDocument();
     expect(screen.getAllByText("Cliente Silver").length).toBeGreaterThan(0);
     expect(screen.getByText(/12345678/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Bloquear cartão" })).toBeInTheDocument();
@@ -148,14 +148,32 @@ describe("Dashboard", () => {
     });
   });
 
-  test("renderiza apenas um formulário para alteração de senha", async () => {
+  test("mantém perfil e segurança em páginas independentes", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
 
+    fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
+    expect(await screen.findByLabelText("Senha atual")).toBeInTheDocument();
     expect(screen.getAllByLabelText("Senha atual")).toHaveLength(1);
     expect(screen.getAllByLabelText("Nova senha")).toHaveLength(1);
     expect(screen.getAllByLabelText("Confirmar nova senha")).toHaveLength(1);
-    expect(screen.getAllByRole("heading", { name: "Central de Segurança" })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "Central de Segurança" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Segurança" }));
+    expect(await screen.findByRole("heading", { name: "Central de Segurança" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Senha atual")).not.toBeInTheDocument();
+  });
+
+  test("alterna entre páginas sem empilhar todo o conteúdo", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+
+    expect(await screen.findByText("Saldo disponível")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Operações" }));
+    expect(await screen.findByLabelText("Valor da operação")).toBeInTheDocument();
+    expect(screen.queryByText("Saldo disponível")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sobre o SilverBank" }));
+    expect(await screen.findByRole("heading", { name: "Nossa história" })).toBeInTheDocument();
+    expect(screen.getByText(/O SilverBank surgiu como um projeto de banco digital/)).toBeInTheDocument();
   });
 
   test("aciona logout a partir do dashboard", async () => {
@@ -169,8 +187,10 @@ describe("Dashboard", () => {
 
   test("valida valor de depósito antes de chamar a API", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
+    fireEvent.click(screen.getByRole("button", { name: "Operações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Operações" }));
     fireEvent.change(screen.getByLabelText("Valor da operação"), {
       target: { value: "0" },
     });
@@ -186,7 +206,7 @@ describe("Dashboard", () => {
 
   test("realiza depósito e atualiza o dashboard", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
     fireEvent.change(screen.getByLabelText("Valor da operação"), {
       target: { value: "150.00" },
@@ -206,12 +226,14 @@ describe("Dashboard", () => {
 
   test("rejeita transferência quando o número da conta está incompleto", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
 
-    fireEvent.change(screen.getAllByLabelText("Valor da transferência")[0], {
+    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
+    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
+    fireEvent.change(screen.getByLabelText("Valor da transferência"), {
       target: { value: "50.00" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar transferência" }));
 
     expect(screen.getAllByText("Informe um número de conta válido com 8 dígitos.").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
@@ -223,15 +245,17 @@ describe("Dashboard", () => {
 
   test("valida chave e valor antes de enviar Pix", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
-    fireEvent.change(screen.getAllByLabelText("Chave Pix")[0], {
+    fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
+    fireEvent.change(screen.getByLabelText("Chave Pix do destinatário"), {
       target: { value: "destino@example.com" },
     });
-    fireEvent.change(screen.getAllByLabelText("Valor do Pix")[0], {
+    fireEvent.change(screen.getByLabelText("Valor do Pix"), {
       target: { value: "0" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar Pix" }));
 
     expect(screen.getAllByText("Informe um valor válido. Exemplo: 30.00").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
@@ -243,8 +267,9 @@ describe("Dashboard", () => {
 
   test("valida campos obrigatórios do perfil", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
+    fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
     fireEvent.change(screen.getByLabelText("Nome completo"), {
       target: { value: " " },
     });
@@ -260,7 +285,7 @@ describe("Dashboard", () => {
 
   test("valida campos obrigatórios ao alterar senha", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
     fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
 
@@ -275,12 +300,12 @@ describe("Dashboard", () => {
 
   test("realiza transferência bancária e atualiza a conta", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
 
-    fireEvent.change(screen.getAllByLabelText("Conta de destino")[0], {
+    fireEvent.change(screen.getByLabelText("Número da conta de destino"), {
       target: { value: "87654321" },
     });
-    fireEvent.change(screen.getAllByLabelText("Valor da transferência")[0], {
+    fireEvent.change(screen.getByLabelText("Valor da transferência"), {
       target: { value: "50.00" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
@@ -301,12 +326,12 @@ describe("Dashboard", () => {
 
   test("realiza Pix com chave e valor válidos", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
-    fireEvent.change(screen.getAllByLabelText("Chave Pix")[0], {
+    fireEvent.change(screen.getByLabelText("Chave Pix do destinatário"), {
       target: { value: "destino@example.com" },
     });
-    fireEvent.change(screen.getAllByLabelText("Valor do Pix")[0], {
+    fireEvent.change(screen.getByLabelText("Valor do Pix"), {
       target: { value: "30.00" },
     });
     fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
@@ -327,8 +352,9 @@ describe("Dashboard", () => {
 
   test("cadastra uma nova chave Pix", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
+    fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
     fireEvent.change(screen.getByLabelText("Tipo da chave"), {
       target: { value: "EMAIL" },
     });
@@ -353,7 +379,7 @@ describe("Dashboard", () => {
 
   test("atualiza perfil com dados válidos", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
     await waitFor(() => {
       expect(screen.getByLabelText("Nome completo")).toHaveValue("Cliente Silver");
@@ -380,8 +406,9 @@ describe("Dashboard", () => {
 
   test("altera senha quando os campos são válidos", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
-    await screen.findByText("Visão geral");
+    await screen.findByText("Visão Geral");
 
+    fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
     fireEvent.change(screen.getAllByLabelText("Senha atual")[0], {
       target: { value: "senha-atual" },
     });
