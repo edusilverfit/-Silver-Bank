@@ -111,13 +111,14 @@ O workflow não executa em Pull Requests. Até que as configurações e credenci
 
 Criar o Environment `production` em Settings → Environments. Recomenda-se configurar proteção/aprovação do ambiente antes de habilitar deploy de produção.
 
+Criar a variável de repositório `RAILWAY_CD_ENABLED` em Settings → Secrets and variables → Actions → Variables. Manter ausente ou `false` até a infraestrutura estar pronta; definir `true` apenas para habilitar o CD.
+
 No Environment `production`, cadastrar:
 
 **Secret**
 - `RAILWAY_TOKEN`: Project Token do Railway, criado para o projeto e ambiente de produção. Não usar token pessoal/account-wide.
 
 **Variables**
-- `RAILWAY_CD_ENABLED`: `true` para habilitar o deploy automático (manter `false` ou ausente enquanto a infraestrutura não estiver pronta).
 - `RAILWAY_PROJECT_ID`: ID do projeto Railway.
 - `RAILWAY_ENVIRONMENT`: nome do ambiente Railway, normalmente `production`.
 - `RAILWAY_SERVICE_ID`: ID do serviço de backend.
