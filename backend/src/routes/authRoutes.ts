@@ -1,9 +1,7 @@
 import { Router } from "express";
+import { getCurrentUser } from "../controllers/userController.js";
 
-import {
-  authMiddleware,
-  type AuthRequest,
-} from "../middlewares/authMiddleware.js"
+import { authMiddleware } from "../middlewares/authMiddleware.js";
 
 import {
   register,
@@ -14,7 +12,6 @@ import {
   resetPassword,
 } from "../controllers/authControllers.js";
 
-import { prisma } from "../config/prisma.js";
 import loginLimiter from "../middlewares/loginRateLimit.js";
 import {
   forgotPasswordLimiter,
@@ -40,40 +37,7 @@ router.put("/profile", authMiddleware, updateProfile);
 router.put("/change-password", authMiddleware, changePassword);
 
 // Consultar usuário autenticado
-router.get("/me", authMiddleware, async (req: AuthRequest, res) => {
-  try {
-    const user = await prisma.user.findUnique({
-      where: {
-        id: req.userId,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        createdAt: true,
-      },
-    });
+router.get("/me", authMiddleware, getCurrentUser);
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "Usuário não encontrado.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Dados do usuário encontrados!",
-      user,
-    });
-  } catch (error) {
-    console.error("Erro ao buscar usuário:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao buscar dados do usuário.",
-    });
-  }
-});
 
 export default router;
