@@ -79,6 +79,28 @@ describe("Register", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
+  test("cancela o redirecionamento pendente ao desmontar o componente", async () => {
+    mockedApiRequest.mockResolvedValue({ message: "Cadastro concluído!" });
+    const onSuccess = vi.fn();
+    const { unmount } = render(
+      <Register onBack={vi.fn()} onSuccess={onSuccess} />,
+    );
+
+    fillForm("senha-segura", "senha-segura");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+      await Promise.resolve();
+    });
+
+    unmount();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
   test("aciona onBack", () => {
     const onBack = vi.fn();
     render(<Register onBack={onBack} onSuccess={vi.fn()} />);
