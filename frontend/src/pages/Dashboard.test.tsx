@@ -150,6 +150,7 @@ describe("Dashboard", () => {
 
   test("mantém perfil e segurança em páginas independentes", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão Geral");
 
     fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
     expect(await screen.findByLabelText("Senha atual")).toBeInTheDocument();
@@ -225,6 +226,7 @@ describe("Dashboard", () => {
 
   test("rejeita transferência quando o número da conta está incompleto", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão Geral");
     fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
     fireEvent.change(screen.getByLabelText("Valor da transferência"), {
       target: { value: "50.00" },
@@ -295,6 +297,7 @@ describe("Dashboard", () => {
 
   test("realiza transferência bancária e atualiza a conta", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão Geral");
     fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
 
     fireEvent.change(screen.getByLabelText("Número da conta de destino"), {
