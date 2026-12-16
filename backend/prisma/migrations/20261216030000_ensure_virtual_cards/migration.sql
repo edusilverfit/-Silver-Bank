@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS "VirtualCard" (
     CONSTRAINT "VirtualCard_pkey" PRIMARY KEY ("id")
 );
 
+-- CREATE TABLE IF NOT EXISTS does not add columns to a table that already exists.
+-- Older deployments may have the original virtual-card table without these fields.
+ALTER TABLE "VirtualCard"
+    ADD COLUMN IF NOT EXISTS "modality" "VirtualCardModality" NOT NULL DEFAULT 'DEBIT',
+    ADD COLUMN IF NOT EXISTS "tier" "VirtualCardTier" NOT NULL DEFAULT 'CLASSIC';
+
 CREATE UNIQUE INDEX IF NOT EXISTS "VirtualCard_userId_modality_key"
 ON "VirtualCard"("userId", "modality");
 
