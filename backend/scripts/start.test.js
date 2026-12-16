@@ -1,25 +1,24 @@
-import { describe, expect, it } from "@jest/globals";
+import test from "node:test";
+import assert from "node:assert/strict";
 import { redactMigrationLog } from "./start.js";
 
-describe("redactMigrationLog", () => {
-  it("redacts connection strings and duplicate-key values", () => {
-    const input = [
-      "postgresql://user:secret@host/db?sslmode=require",
-      "ERROR: duplicate key value violates unique constraint",
-      "DETAIL: Key (userId)=(sensitive-user-id) already exists.",
-      "Key (userId)=(sensitive-user-id) already exists.",
-    ].join("\n");
+test("redacts connection strings and duplicate-key values", () => {
+  const input = [
+    "postgresql://user:secret@host/db?sslmode=require",
+    "ERROR: duplicate key value violates unique constraint",
+    "DETAIL: Key (userId)=(sensitive-user-id) already exists.",
+    "Key (userId)=(sensitive-user-id) already exists.",
+  ].join("\n");
 
-    const output = redactMigrationLog(input);
+  const output = redactMigrationLog(input);
 
-    expect(output).not.toContain("secret");
-    expect(output).not.toContain("sensitive-user-id");
-    expect(output).toContain("[DATABASE_URL_REDACTED]");
-    expect(output).toContain("Key (userId)=(<redacted>) already exists.");
-    expect(output).not.toContain("DETAIL:");
-  });
+  assert.equal(output.includes("secret"), false);
+  assert.equal(output.includes("sensitive-user-id"), false);
+  assert.match(output, /\[DATABASE_URL_REDACTED\]/);
+  assert.match(output, /Key \(userId\)=\(<redacted>\) already exists\./);
+  assert.equal(output.includes("DETAIL:"), false);
+});
 
-  it("limits diagnostic output", () => {
-    expect(redactMigrationLog("x".repeat(9000))).toHaveLength(8000);
-  });
+test("limits diagnostic output", () => {
+  assert.equal(redactMigrationLog("x".repeat(9000)).length, 8000);
 });
