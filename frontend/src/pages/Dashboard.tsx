@@ -88,7 +88,7 @@ type TransactionFilter =
   | "PIX"
   | "TRANSFER";
 
-  type PeriodFilter = "TODAY" | "7_DAYS" | "30_DAYS" | "ALL";
+type PeriodFilter = "TODAY" | "7_DAYS" | "30_DAYS" | "ALL";
 
 function isTransactionFilter(value: string): value is TransactionFilter {
   return (
@@ -107,13 +107,6 @@ function isPeriodFilter(value: string): value is PeriodFilter {
     value === "30_DAYS" ||
     value === "ALL"
   );
-}
-
-interface PixKey {
-  id: string;
-  type: string;
-  key: string;
-  createdAt: string;
 }
 
 function getPeriodStartDate(period: PeriodFilter): string | undefined {
