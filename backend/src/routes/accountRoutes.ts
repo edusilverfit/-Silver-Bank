@@ -1174,7 +1174,13 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
     }
     if (await replayIdempotentResponse(req.userId!, idempotencyContext, res)) return;
 
-    const result = await prisma.$transaction(async (tx) => {
+    let result;
+
+    // Repetir somente quando o PostgreSQL detectar conflito serializável.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = await prisma.$transaction(
+          async (tx) => {
       // Localizar conta de origem
       const originAccount = await tx.account.findFirst({
         where: {
@@ -1289,7 +1295,31 @@ router.post("/pix", authMiddleware, async (req: AuthRequest, res) => {
         destinationUserId: destinationAccount.userId,
         response,
       };
-    });
+          },
+          {
+            isolationLevel: "Serializable",
+          }
+        );
+        break;
+      } catch (error) {
+        const errorCode =
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error
+            ? error.code
+            : undefined;
+
+        if (errorCode === "P2034" && attempt < 2) {
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    if (!result) {
+      throw new Error("PIX_FAILED");
+    }
 
     // Criar notificações do Pix
     const formattedAmount = Number(amount).toLocaleString("pt-BR", {
