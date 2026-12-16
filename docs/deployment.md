@@ -6,7 +6,7 @@ Este documento descreve a configuração planejada para o Silver Bank. A prepara
 
 - **Frontend:** React + Vite em `frontend/`, mantendo a Vercel como hospedagem planejada.
 - **Backend:** API Express + TypeScript em `backend/`, hospedada no Railway.
-- **Banco:** PostgreSQL gerenciado no Railway.
+- **Banco:** PostgreSQL gerenciado no Neon; o Railway hospeda somente a API.
 - **CI:** `.github/workflows/ci.yml` valida backend, PostgreSQL, TypeScript, testes frontend e build. O deploy permanece separado da CI.
 
 O monorepo deve ter serviços independentes. O serviço Railway do backend deve usar `/backend` como Root Directory. O frontend continua sendo publicado pela Vercel a partir de `/frontend`.
@@ -32,13 +32,15 @@ O backend já escuta em `0.0.0.0` e usa `process.env.PORT`, conforme esperado po
 
 Não adicionamos `railway.toml` ou `railway.json`: a documentação atual do Railway marca Config as Code como depreciado para novos serviços e recomenda a abordagem atual de Infrastructure as Code. Para este repositório conectado diretamente via GitHub, a configuração inicial deve ser aplicada nas configurações do serviço Railway, evitando introduzir um arquivo legado que não será aceito por novos serviços.
 
-## PostgreSQL no Railway
+## PostgreSQL no Neon
 
-1. Criar um serviço PostgreSQL no mesmo projeto e ambiente do backend.
-2. Usar a conexão privada entre os serviços sempre que possível.
-3. Definir `DATABASE_URL` do backend como referência à variável de conexão do serviço PostgreSQL, sem copiar credenciais para o repositório.
-4. Se for usado pooler para conexões da aplicação, configurar `DIRECT_URL` com a conexão direta para operações Prisma/migrations. O arquivo `backend/prisma7.config.ts` usa `DIRECT_URL || DATABASE_URL` para o datasource.
-5. Configurar backups automáticos, retenção e, conforme o plano, recuperação point-in-time. Fazer um teste real de restauração antes de tratar o banco como pronto para produção.
+O SilverBank mantém o PostgreSQL no Neon. Não crie nem provisione um banco PostgreSQL no Railway.
+
+1. Manter o projeto e o banco PostgreSQL existentes no Neon.
+2. Configurar `DATABASE_URL` com a connection string pooled do Neon para a aplicação.
+3. Configurar `DIRECT_URL` com a connection string direta do Neon para operações Prisma e migrations. O arquivo `backend/prisma7.config.ts` usa `DIRECT_URL || DATABASE_URL`.
+4. Cadastrar ambas as URLs somente nas variáveis do serviço backend no Railway, nunca no repositório.
+5. Manter backups e política de recuperação configurados no Neon e testar a restauração periodicamente.
 
 Começar com uma única réplica de backend. Não ativar alta disponibilidade, pooling adicional ou réplicas sem dimensionar conexões e validar o comportamento transacional do Prisma.
 
@@ -80,19 +82,18 @@ Após o primeiro deploy, validar:
 2. Conectividade PostgreSQL e execução das migrations.
 3. CORS a partir do domínio real do frontend.
 4. Login, autenticação, recuperação de senha e operações financeiras em ambiente controlado.
-5. Política de backup e restauração do PostgreSQL.
+5. Política de backup e restauração do PostgreSQL no Neon.
 
 ## Ordem de implantação
 
-1. Criar o projeto e o ambiente Railway.
-2. Provisionar PostgreSQL, configurar backups e obter a conexão privada.
-3. Criar o serviço backend apontando para `main`, Root Directory `/backend`, com os comandos e health check acima.
-4. Cadastrar secrets e variáveis de ambiente.
-5. Fazer o primeiro deploy com uma réplica e validar migrations, logs e health check.
-6. Gerar domínio público para a API.
+1. Manter o projeto, o ambiente e o serviço backend já existentes no Railway; não criar outro projeto ou serviço.
+2. Manter o PostgreSQL existente no Neon e configurar `DATABASE_URL` e `DIRECT_URL` no Railway.
+3. Confirmar Root Directory `/backend`, comandos de build/start e health check no serviço existente.
+4. Conferir secrets e variáveis de ambiente do backend.
+5. Validar migrations, logs e health check no deploy existente.
+6. Manter o domínio público já atribuído à API.
 7. Configurar `VITE_API_URL` na Vercel e ajustar `FRONTEND_URL` e `CORS_ORIGIN` no Railway.
-8. Publicar frontend e executar smoke tests ponta a ponta.
-9. Só depois da validação, decidir a automação de CD e os controles de deploy/rollback.
+8. Validar frontend e API ponta a ponta.
 
 ## Continuous Deployment (GitHub Actions → Railway)
 
@@ -120,7 +121,7 @@ No Environment `production`, cadastrar:
 
 **Variables**
 - `RAILWAY_PROJECT_ID`: ID do projeto Railway.
-- `RAILWAY_ENVIRONMENT`: nome do ambiente Railway, normalmente `production`.
+- `RAILWAY_ENVIRONMENT`: ID ou nome do ambiente Railway (o workflow aceita ambos).
 - `RAILWAY_SERVICE_ID`: ID do serviço de backend.
 - `RAILWAY_PUBLIC_URL`: URL pública HTTPS da API, sem o sufixo `/api`, usada pelo smoke test.
 
@@ -151,7 +152,7 @@ Este workflow automatiza o **backend no Railway**. O frontend permanece hospedad
 - Testar restauração de backup e documentar RPO/RTO.
 - Configurar domínio final e origens CORS exatas.
 
-Nenhum serviço Railway ou Vercel foi criado ou alterado por esta preparação. Nenhum deploy de produção foi iniciado.
+O projeto e o serviço Railway existentes são reutilizados. O PostgreSQL permanece no Neon; nenhum banco adicional deve ser criado no Railway.
 
 ## Referências oficiais
 
