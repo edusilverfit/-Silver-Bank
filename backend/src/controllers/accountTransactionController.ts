@@ -13,7 +13,6 @@ import {
   type IdempotencyContext,
 } from "../utils/idempotency.js";
 import { createNotification } from "../services/notificationService.js";
-import { validateTransfer } from "../utils/transfer.js";
 
 export async function deposit(req: AuthRequest, res: Response) {
   let idempotencyContext: IdempotencyContext | null = null;
