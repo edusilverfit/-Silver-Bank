@@ -44,7 +44,12 @@ router.get("/statement/pdf", authMiddleware, async (req: AuthRequest, res) => {
     const requestedType =
       typeof req.query.type === "string" ? req.query.type : undefined;
 
-    if (requestedType && !isStatementTransactionType(requestedType)) {
+    const transactionType =
+      requestedType && isStatementTransactionType(requestedType)
+        ? requestedType
+        : undefined;
+
+    if (requestedType && !transactionType) {
       return res.status(400).json({
         success: false,
         message: "Tipo de transação inválido.",
@@ -73,7 +78,7 @@ router.get("/statement/pdf", authMiddleware, async (req: AuthRequest, res) => {
 
     const where = buildPdfStatementWhere(
       account.id,
-      requestedType,
+      transactionType,
       startDate,
       search
     );
