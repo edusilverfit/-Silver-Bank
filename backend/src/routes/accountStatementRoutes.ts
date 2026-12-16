@@ -4,7 +4,6 @@ import { prisma } from "../config/prisma.js";
 import { authMiddleware, type AuthRequest } from "../middlewares/authMiddleware.js";
 import { generateAccountStatementPdf } from "../services/accountStatementPdfService.js";
 import {
-  allowedStatementTypes,
   buildJsonStatementWhere,
   buildPdfStatementWhere,
   isStatementTransactionType,
