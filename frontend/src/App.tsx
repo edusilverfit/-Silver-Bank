@@ -1,37 +1,19 @@
 import "./App.css";
-import { useEffect, useState } from "react";
 
-import Login from "./pages/login";
+import { useState } from "react";
+
 import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
+import Login from "./pages/login";
 import Register from "./pages/register";
+import ResetPassword from "./pages/ResetPassword";
+import { useBrowserNavigation } from "./hooks/useBrowserNavigation";
 
 function App() {
-  const [token, setToken] = useState<string | null>(
-    localStorage.getItem("silver_token")
+  const [token, setToken] = useState<string | null>(() =>
+    localStorage.getItem("silver_token"),
   );
-
-  const [currentPath, setCurrentPath] = useState(
-    window.location.pathname
-  );
-
-  function navigate(path: string) {
-    window.history.pushState({}, "", path);
-    setCurrentPath(path);
-  }
-
-  useEffect(() => {
-    function handlePopState() {
-      setCurrentPath(window.location.pathname);
-    }
-
-    window.addEventListener("popstate", handlePopState);
-
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, []);
+  const { currentPath, navigate } = useBrowserNavigation();
 
   function handleLogin(newToken: string) {
     localStorage.setItem("silver_token", newToken);
@@ -40,29 +22,18 @@ function App() {
   }
 
   function handleLogout() {
-  localStorage.removeItem("silver_token");
-  setToken(null);
-  navigate("/login");
-}
-
-
-if (currentPath === "/reset-password") {
-    return (
-      <ResetPassword
-        onBack={() => navigate("/login")}
-      />
-    );
+    localStorage.removeItem("silver_token");
+    setToken(null);
+    navigate("/login");
   }
 
-  
+  if (currentPath === "/reset-password") {
+    return <ResetPassword onBack={() => navigate("/login")} />;
+  }
+
   if (currentPath === "/forgot-password") {
-    return (
-      <ForgotPassword
-        onBack={() => navigate("/login")}
-      />
-    );
+    return <ForgotPassword onBack={() => navigate("/login")} />;
   }
-
 
   if (currentPath === "/register") {
     return (
@@ -73,18 +44,17 @@ if (currentPath === "/reset-password") {
     );
   }
 
-   if (token) {
-  return <Dashboard onLogout={handleLogout} />;
-}
+  if (token) {
+    return <Dashboard onLogout={handleLogout} />;
+  }
 
   return (
-  <Login
-    onLogin={handleLogin}
-    onForgotPassword={() => navigate("/forgot-password")}
-    onRegister={() => navigate("/register")}
-  />
-);
-
+    <Login
+      onLogin={handleLogin}
+      onForgotPassword={() => navigate("/forgot-password")}
+      onRegister={() => navigate("/register")}
+    />
+  );
 }
 
 export default App;

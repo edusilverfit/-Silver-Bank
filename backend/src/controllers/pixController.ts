@@ -1,0 +1,265 @@
+import type { Response } from "express";
+import { NotificationType } from "../../generated/prisma/client.js";
+import { prisma } from "../config/prisma.js";
+import type { AuthRequest } from "../middlewares/authMiddleware.js";
+import {
+  createIdempotencyContext,
+  replayIdempotentResponse,
+  saveIdempotencyResponse,
+  type IdempotencyContext,
+} from "../utils/idempotency.js";
+import { createNotification } from "../services/notificationService.js";
+import { validatePix } from "../utils/pix.js";
+
+export async function sendPix(req: AuthRequest, res: Response) {
+  let idempotencyContext: IdempotencyContext | null = null;
+
+  try {
+    const { key, amount } = req.body;
+
+    // Validar chave Pix
+    if (typeof key !== "string" || !key.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Informe a chave Pix do destinatário.",
+      });
+    }
+
+    // Validar valor
+    if (
+      typeof amount !== "string" ||
+      !/^\d+(\.\d{1,2})?$/.test(amount) ||
+      !Number.isFinite(Number(amount)) ||
+      Number(amount) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Informe um valor válido.",
+      });
+    }
+
+    idempotencyContext = createIdempotencyContext(req, req.userId!, "PIX", { key: key.trim(), amount });
+    if (!idempotencyContext) {
+      return res.status(400).json({ success: false, message: "Informe um cabeçalho Idempotency-Key válido." });
+    }
+    if (await replayIdempotentResponse(req.userId!, idempotencyContext, res)) return;
+
+    let result;
+
+    // Repetir somente quando o PostgreSQL detectar conflito serializável.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        result = await prisma.$transaction(
+          async (tx) => {
+      // Localizar conta de origem
+      const originAccount = await tx.account.findFirst({
+        where: {
+          userId: req.userId,
+        },
+      });
+
+      if (!originAccount) {
+        throw new Error("ORIGIN_ACCOUNT_NOT_FOUND");
+      }
+
+      // Localizar chave Pix do destinatário
+      const pixKey = await tx.pixKey.findUnique({
+        where: {
+          key: key.trim(),
+        },
+        include: {
+          account: true,
+        },
+      });
+
+      if (!pixKey) {
+        throw new Error("PIX_KEY_NOT_FOUND");
+      }
+
+      const destinationAccount = pixKey.account;
+
+      // Impedir transferência para a própria conta
+      if (originAccount.id === destinationAccount.id) {
+        throw new Error("SAME_ACCOUNT");
+      }
+
+      // Validar valor e saldo disponível
+      if (
+        !validatePix(
+        Number(amount),
+        Number(originAccount.balance),
+        originAccount.id,
+        destinationAccount.id
+  )
+) {
+  throw new Error("INSUFFICIENT_BALANCE");
+}
+
+      // Debitar o valor da conta de origem
+      const debit = await tx.account.updateMany({
+        where: {
+          id: originAccount.id,
+          balance: {
+            gte: amount,
+          },
+        },
+        data: {
+          balance: {
+            decrement: amount,
+          },
+        },
+      });
+
+      if (debit.count === 0) {
+        throw new Error("INSUFFICIENT_BALANCE");
+      }
+
+      // Creditar a conta de destino
+      await tx.account.update({
+        where: {
+          id: destinationAccount.id,
+        },
+        data: {
+          balance: {
+            increment: amount,
+          },
+        },
+      });
+
+      // Registrar a transação no extrato
+      const transaction = await tx.transaction.create({
+        data: {
+          type: "PIX",
+          status: "COMPLETED",
+          amount,
+          description: "Transferência via Pix",
+          fromAccountId: originAccount.id,
+          toAccountId: destinationAccount.id,
+        },
+      });
+
+      // Consultar saldo atualizado
+      const updatedAccount = await tx.account.findUnique({
+        where: {
+          id: originAccount.id,
+        },
+      });
+
+      const response = {
+        success: true,
+        message: "Pix realizado com sucesso!",
+        pix: {
+          transactionId: transaction.id,
+          destinationAccount: destinationAccount.accountNumber,
+          amount,
+          balance: updatedAccount!.balance.toString(),
+        },
+      };
+
+      await saveIdempotencyResponse(tx, req.userId!, idempotencyContext!, 200, response);
+
+      return {
+        transactionId: transaction.id,
+        balance: updatedAccount!.balance,
+        destinationAccount: destinationAccount.accountNumber,
+        destinationUserId: destinationAccount.userId,
+        response,
+      };
+          },
+          {
+            isolationLevel: "Serializable",
+          }
+        );
+        break;
+      } catch (error) {
+        const errorCode =
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error
+            ? error.code
+            : undefined;
+
+        if (errorCode === "P2034" && attempt < 2) {
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    if (!result) {
+      throw new Error("PIX_FAILED");
+    }
+
+    // Criar notificações do Pix
+    const formattedAmount = Number(amount).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+
+    await createNotification(
+      req.userId!,
+      "Pix enviado",
+      `Seu Pix de ${formattedAmount} foi enviado com sucesso para a conta ${result.destinationAccount}.`,
+      NotificationType.PIX
+    ).catch((error) => {
+      console.error("Erro ao criar notificação de Pix enviado:", error);
+    });
+
+    await createNotification(
+      result.destinationUserId,
+      "Pix recebido",
+      `Você recebeu um Pix de ${formattedAmount}.`,
+      NotificationType.PIX
+    ).catch((error) => {
+      console.error("Erro ao criar notificação de Pix recebido:", error);
+    });
+
+    return res.status(200).json(result.response);
+
+  } catch (error) {
+    if (idempotencyContext && req.userId) {
+      try {
+        if (await replayIdempotentResponse(req.userId, idempotencyContext, res)) return;
+      } catch (replayError) {
+        console.error("Erro ao recuperar resposta idempotente:", replayError);
+      }
+    }
+    console.error("Erro ao realizar Pix:", error);
+
+    if (error instanceof Error) {
+      const errors: Record<string, { status: number; message: string }> = {
+        ORIGIN_ACCOUNT_NOT_FOUND: {
+          status: 404,
+          message: "Conta de origem não encontrada.",
+        },
+        PIX_KEY_NOT_FOUND: {
+          status: 404,
+          message: "Chave Pix não encontrada.",
+        },
+        SAME_ACCOUNT: {
+          status: 400,
+          message: "Não é possível enviar Pix para sua própria conta.",
+        },
+        INSUFFICIENT_BALANCE: {
+          status: 409,
+          message: "Saldo insuficiente para realizar o Pix.",
+        },
+      };
+
+      const knownError = errors[error.message];
+
+      if (knownError) {
+        return res.status(knownError.status).json({
+          success: false,
+          message: knownError.message,
+        });
+      }
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Erro interno ao realizar Pix.",
+    });
+  }
+}
