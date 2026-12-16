@@ -95,6 +95,9 @@ interface DashboardProps {
 }
 
 function Dashboard({ onLogout }: DashboardProps) {
+  type DashboardPage = "overview" | "operations" | "transfers" | "pix" | "statement" | "profile" | "security" | "about";
+
+  const [activePage, setActivePage] = useState<DashboardPage>("overview");
   const [account, setAccount] = useState<Account | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -989,15 +992,27 @@ async function handleChangePassword() {
     <h2>SILVER BANK</h2>
   </div>
 
-  <nav className="sidebar-nav">
-    <a href="#overview">Visão geral</a>
-    <a href="#operations">Operações</a>
-    <a href="#transfer">Transferências</a>
-    <a href="#pix">Enviar Pix</a>
-    <a href="#pix-keys">Minhas chaves Pix</a>
-    <a href="#statement">Extrato bancário</a>
-    <a href="#profile">Meu Perfil</a>
-    <a href="#security">Central de Segurança</a>
+  <nav className="sidebar-nav" aria-label="Navegação principal">
+    {([
+      ["overview", "Visão Geral"],
+      ["operations", "Operações"],
+      ["transfers", "Transferências"],
+      ["pix", "Pix e Chaves"],
+      ["statement", "Extrato"],
+      ["profile", "Meu Perfil"],
+      ["security", "Segurança"],
+      ["about", "Sobre o SilverBank"],
+    ] as const).map(([page, label]) => (
+      <button
+        key={page}
+        type="button"
+        className={activePage === page ? "active" : ""}
+        aria-current={activePage === page ? "page" : undefined}
+        onClick={() => setActivePage(page)}
+      >
+        {label}
+      </button>
+    ))}
   </nav>
 
   <div className="sidebar-footer">
@@ -1102,7 +1117,9 @@ async function handleChangePassword() {
         </div>
       </header>
 
-      <div className="account-overview">
+      {activePage === "overview" && (
+        <>
+          <div className="account-overview">
         
       
       <section className="balance-card" id="overview">
@@ -1248,24 +1265,12 @@ async function handleChangePassword() {
     </div>
   </div>
 </section>
+        </>
+      )}
 
-      <section className="summary-section" aria-label="Resumo financeiro">
-        <h2>Resumo financeiro</h2>
-
-        <div className="summary-grid">
-          <div className="summary-card">
-            <span>Entradas</span>
-            <strong>{formatCurrency(String(financialSummary.income))}</strong>
-          </div>
-
-          <div className="summary-card">
-            <span>Saídas</span>
-            <strong>{formatCurrency(String(financialSummary.expenses))}</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="operations-section" id="operations">
+      {activePage === "operations" && (
+        <>
+          <section className="operations-section" id="operations">
         <h2>Operações bancárias</h2>
 
         <div className="operation-card">
@@ -1305,43 +1310,12 @@ async function handleChangePassword() {
           {error && <p className="operation-error">{error}</p>}
         </div>
       </section>
+        </>
+      )}
 
-      <section className="operations-section">
-        <h2>Transferência</h2>
-
-        <div className="operation-card">
-          <label htmlFor="transfer-account">Conta de destino</label>
-          <input
-            id="transfer-account"
-            type="text"
-            inputMode="numeric"
-            maxLength={8}
-            placeholder="8 dígitos"
-            value={transferAccount}
-            onChange={(event) => setTransferAccount(event.target.value)}
-          />
-
-          <label htmlFor="transfer-amount">Valor da transferência</label>
-          <input
-            id="transfer-amount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="Ex: 50.00"
-            value={transferAmount}
-            onChange={(event) => setTransferAmount(event.target.value)}
-          />
-
-          <button type="button" disabled={transferLoading} onClick={handleTransfer}>
-            {transferLoading ? "Processando..." : "Transferir"}
-          </button>
-
-          {transferMessage && <p className="operation-success">{transferMessage}</p>}
-          {transferError && <p className="operation-error">{transferError}</p>}
-        </div>
-      </section>
-
-      <section className="transfer-section" id="transfer">
+      {activePage === "transfers" && (
+        <>
+          <section className="transfer-section" id="transfer">
   <h2>Transferência bancária</h2>
 
   <div className="transfer-card">
@@ -1391,41 +1365,12 @@ async function handleChangePassword() {
     )}
   </div>
 </section>
+        </>
+      )}
 
-      <section className="pix-section" id="pix">
-        <h2>Pagamento via Pix</h2>
-
-        <div className="operation-card">
-          <label htmlFor="pix-key">Chave Pix</label>
-          <input
-            id="pix-key"
-            type="text"
-            placeholder="CPF, e-mail, telefone ou chave aleatória"
-            value={pixKey}
-            onChange={(event) => setPixKey(event.target.value)}
-          />
-
-          <label htmlFor="pix-amount">Valor do Pix</label>
-          <input
-            id="pix-amount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="Ex: 30.00"
-            value={pixAmount}
-            onChange={(event) => setPixAmount(event.target.value)}
-          />
-
-          <button type="button" disabled={pixLoading} onClick={handlePix}>
-            {pixLoading ? "Processando..." : "Enviar Pix"}
-          </button>
-
-          {pixMessage && <p className="operation-success">{pixMessage}</p>}
-          {pixError && <p className="operation-error">{pixError}</p>}
-        </div>
-      </section>
-
-      <section className="pix-section">
+      {activePage === "pix" && (
+        <>
+          <section className="pix-section">
   <h2>Enviar Pix</h2>
 
   <div className="pix-card">
@@ -1548,8 +1493,12 @@ async function handleChangePassword() {
   </div>
   
   </section>
+        </>
+      )}
 
-      <section className="statement-section" id="statement">
+      {activePage === "statement" && (
+        <>
+          <section className="statement-section" id="statement">
         <div className="statement-header">
           <h2>Extrato bancário</h2>
           <button
@@ -1781,8 +1730,12 @@ async function handleChangePassword() {
           <p className="operation-error">{paginationError}</p>
         )}
       </section>
+        </>
+      )}
 
-      <section className="profile-section" id="profile">
+      {activePage === "profile" && (
+        <>
+          <section className="profile-section" id="profile">
   <div className="section-header">
     <h2>Meu Perfil</h2>
     <p>Gerencie suas informações pessoais.</p>
@@ -1884,7 +1837,12 @@ async function handleChangePassword() {
     )}
   </div>
 </section>
-<section className="security-section" id="security">
+        </>
+      )}
+
+      {activePage === "security" && (
+        <>
+          <section className="security-section" id="security">
   <div className="section-header">
     <h2>Central de Segurança</h2>
     <p>Acompanhe as atividades e os eventos de segurança da sua conta.</p>
@@ -1953,6 +1911,47 @@ async function handleChangePassword() {
     )}
   </div>
 </section>
+        </>
+      )}
+
+      {activePage === "about" && (
+        <>
+          <section className="about-section">
+  <div className="section-heading">
+    <h2>Nossa história</h2>
+    <p>Conheça a proposta por trás do SilverBank.</p>
+  </div>
+  <article className="about-card">
+    <h3>Uma experiência bancária digital, construída com tecnologia</h3>
+    <p>
+      O SilverBank surgiu como um projeto de banco digital com o objetivo de
+      reunir, em uma única experiência, os serviços essenciais para a gestão
+      financeira do dia a dia. Sua evolução começou pela estrutura central de
+      uma conta digital e foi ampliada gradualmente para incluir movimentações,
+      transferências, pagamentos via Pix e cartões virtuais.
+    </p>
+    <p>
+      Ao longo do desenvolvimento, o projeto também passou a priorizar
+      confiabilidade e proteção: autenticação, recuperação e alteração de senha,
+      histórico de atividades de segurança, notificações, validação das
+      operações financeiras e mecanismos de idempotência para reduzir o risco
+      de processamento duplicado.
+    </p>
+    <p>
+      Hoje, o SilverBank reúne uma interface web, uma API própria e uma
+      infraestrutura de produção com banco de dados PostgreSQL. A proposta
+      continua sendo evoluir de forma consistente, com foco em clareza,
+      segurança e uma experiência simples para quem utiliza os serviços.
+    </p>
+    <span className="about-note">
+      SilverBank — um projeto em evolução, desenvolvido com foco em tecnologia
+      financeira.
+    </span>
+  </article>
+</section>
+        </>
+      )}
+
     </main>
   </div>
   );
