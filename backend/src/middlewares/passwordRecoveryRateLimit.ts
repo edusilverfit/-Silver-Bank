@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "./rateLimitFactory.js";
 
 const windowMs = 15 * 60 * 1000;
 
@@ -8,21 +8,17 @@ const recoveryLimitMessage = {
 };
 
 export function createForgotPasswordLimiter() {
-  return rateLimit({
+  return createRateLimiter({
     windowMs,
     limit: 3,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
     message: recoveryLimitMessage,
   });
 }
 
 export function createResetPasswordLimiter() {
-  return rateLimit({
+  return createRateLimiter({
     windowMs,
     limit: 5,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
     message: recoveryLimitMessage,
   });
 }

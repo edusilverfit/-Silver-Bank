@@ -1,11 +1,9 @@
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "./rateLimitFactory.js";
 
 export function createLoginLimiter() {
-  return rateLimit({
+  return createRateLimiter({
     windowMs: 15 * 60 * 1000,
     limit: 5,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
     message: {
       success: false,
       message: "Muitas tentativas de login. Aguarde 15 minutos e tente novamente.",
