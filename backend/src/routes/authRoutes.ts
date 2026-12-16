@@ -16,6 +16,10 @@ import {
 
 import { prisma } from "../config/prisma.js";
 import loginLimiter from "../middlewares/loginRateLimit.js";
+import {
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
+} from "../middlewares/passwordRecoveryRateLimit.js";
 
 const router = Router();
 
@@ -24,10 +28,10 @@ router.post("/register", register);
 router.post("/login", loginLimiter, login);
 
 // Solicitar recuperação de senha
-router.post("/forgot-password", requestPasswordReset);
+router.post("/forgot-password", forgotPasswordLimiter, requestPasswordReset);
 
 // Redefinir senha utilizando token
-router.post("/reset-password", resetPassword);
+router.post("/reset-password", resetPasswordLimiter, resetPassword);
 
 // Atualizar perfil
 router.put("/profile", authMiddleware, updateProfile);
