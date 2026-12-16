@@ -82,4 +82,27 @@ describe("ResetPassword", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar para o login" }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  test("desabilita a redefinição enquanto a solicitação está em andamento", async () => {
+    let resolveRequest!: (value: { message: string }) => void;
+    mockedApiRequest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    render(<ResetPassword onBack={vi.fn()} />);
+    fillPasswords("senha-nova-segura", "senha-nova-segura");
+    fireEvent.click(screen.getByRole("button", { name: "Redefinir senha" }));
+
+    expect(screen.getByRole("button", { name: "Redefinindo..." })).toBeDisabled();
+
+    resolveRequest({ message: "Senha redefinida." });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Redefinir senha" })).toBeDisabled();
+    });
+    expect(screen.getByText("Senha redefinida.")).toBeInTheDocument();
+  });
+
 });
