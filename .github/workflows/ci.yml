@@ -73,6 +73,9 @@ jobs:
       - name: Check TypeScript
         run: npx tsc --noEmit
 
+      - name: Test startup migration diagnostics
+        run: npm run test:startup
+
       - name: Run tests with coverage
         run: npm run test:coverage
 
