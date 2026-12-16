@@ -105,4 +105,37 @@ describe("Login", () => {
     expect(onForgotPassword).toHaveBeenCalledTimes(1);
     expect(onRegister).toHaveBeenCalledTimes(1);
   });
+
+  test("desabilita o login enquanto a autenticação está em andamento", async () => {
+    let resolveRequest!: (value: { token: string }) => void;
+    mockedApiRequest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    render(
+      <Login
+        onLogin={vi.fn()}
+        onForgotPassword={vi.fn()}
+        onRegister={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Digite seu e-mail"), {
+      target: { value: "cliente@example.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Digite sua senha"), {
+      target: { value: "senha-segura" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(screen.getByRole("button", { name: "Entrando..." })).toBeDisabled();
+
+    resolveRequest({ token: "token-123" });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    });
+  });
+
 });
