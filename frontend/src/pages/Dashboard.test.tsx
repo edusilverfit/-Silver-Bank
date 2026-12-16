@@ -188,8 +188,6 @@ describe("Dashboard", () => {
   test("valida valor de depósito antes de chamar a API", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
-
-    fireEvent.click(screen.getByRole("button", { name: "Operações" }));
     fireEvent.click(screen.getByRole("button", { name: "Operações" }));
     fireEvent.change(screen.getByLabelText("Valor da operação"), {
       target: { value: "0" },
@@ -207,6 +205,7 @@ describe("Dashboard", () => {
   test("realiza depósito e atualiza o dashboard", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
+    fireEvent.click(screen.getByRole("button", { name: "Operações" }));
 
     fireEvent.change(screen.getByLabelText("Valor da operação"), {
       target: { value: "150.00" },
@@ -227,9 +226,6 @@ describe("Dashboard", () => {
   test("rejeita transferência quando o número da conta está incompleto", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
-
-    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
-    fireEvent.click(screen.getByRole("button", { name: "Transferências" }));
     fireEvent.change(screen.getByLabelText("Valor da transferência"), {
       target: { value: "50.00" },
     });
@@ -246,8 +242,6 @@ describe("Dashboard", () => {
   test("valida chave e valor antes de enviar Pix", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
-
-    fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
     fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
     fireEvent.change(screen.getByLabelText("Chave Pix do destinatário"), {
       target: { value: "destino@example.com" },
@@ -286,8 +280,9 @@ describe("Dashboard", () => {
   test("valida campos obrigatórios ao alterar senha", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
+    fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Alterar senha" }));
 
     expect(screen.getAllByText("Preencha todos os campos de senha.").length).toBeGreaterThan(0);
     expect(mockedApiRequest).not.toHaveBeenCalledWith(
@@ -308,7 +303,7 @@ describe("Dashboard", () => {
     fireEvent.change(screen.getByLabelText("Valor da transferência"), {
       target: { value: "50.00" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Transferir" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar transferência" }));
 
     expect((await screen.findAllByText("Transferência realizada com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
@@ -327,6 +322,7 @@ describe("Dashboard", () => {
   test("realiza Pix com chave e valor válidos", async () => {
     render(<Dashboard onLogout={vi.fn()} />);
     await screen.findByText("Visão Geral");
+    fireEvent.click(screen.getByRole("button", { name: "Pix e Chaves" }));
 
     fireEvent.change(screen.getByLabelText("Chave Pix do destinatário"), {
       target: { value: "destino@example.com" },
@@ -334,7 +330,7 @@ describe("Dashboard", () => {
     fireEvent.change(screen.getByLabelText("Valor do Pix"), {
       target: { value: "30.00" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Enviar Pix" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar Pix" }));
 
     expect((await screen.findAllByText("Pix realizado com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
@@ -409,16 +405,16 @@ describe("Dashboard", () => {
     await screen.findByText("Visão Geral");
 
     fireEvent.click(screen.getByRole("button", { name: "Meu Perfil" }));
-    fireEvent.change(screen.getAllByLabelText("Senha atual")[0], {
+    fireEvent.change(screen.getByLabelText("Senha atual"), {
       target: { value: "senha-atual" },
     });
-    fireEvent.change(screen.getAllByLabelText("Nova senha")[0], {
+    fireEvent.change(screen.getByLabelText("Nova senha"), {
       target: { value: "senha-nova-segura" },
     });
-    fireEvent.change(screen.getAllByLabelText("Confirmar nova senha")[0], {
+    fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
       target: { value: "senha-nova-segura" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Alterar senha" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Alterar senha" }));
 
     expect((await screen.findAllByText("Senha alterada com sucesso!")).length).toBeGreaterThan(0);
     expect(mockedApiRequest).toHaveBeenCalledWith(
