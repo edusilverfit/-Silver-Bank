@@ -16,9 +16,14 @@ function Register({ onBack, onSuccess }: RegisterProps) {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(false);
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     return () => {
+      isMountedRef.current = false;
+
       if (successTimeoutRef.current !== null) {
         clearTimeout(successTimeoutRef.current);
       }
@@ -55,6 +60,8 @@ function Register({ onBack, onSuccess }: RegisterProps) {
         }),
       });
 
+      if (!isMountedRef.current) return;
+
       setSuccess(data.message || "Cadastro realizado com sucesso!");
 
       successTimeoutRef.current = setTimeout(() => {
@@ -63,13 +70,17 @@ function Register({ onBack, onSuccess }: RegisterProps) {
       }, 1500);
 
     } catch (error) {
+      if (!isMountedRef.current) return;
+
       setError(
         error instanceof Error
           ? error.message
           : "Não foi possível realizar o cadastro."
       );
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   }
 

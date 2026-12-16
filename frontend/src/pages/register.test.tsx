@@ -107,4 +107,37 @@ describe("Register", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar para o login" }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  test("ignora a resposta quando o cadastro termina após desmontar o componente", async () => {
+    let resolveRequest!: (value: { message: string }) => void;
+    mockedApiRequest.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    const onSuccess = vi.fn();
+    const { unmount } = render(
+      <Register onBack={vi.fn()} onSuccess={onSuccess} />,
+    );
+
+    fillForm("senha-segura", "senha-segura");
+    fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+
+    expect(screen.getByRole("button", { name: "Cadastrando..." })).toBeDisabled();
+
+    unmount();
+
+    await act(async () => {
+      resolveRequest({ message: "Cadastro concluído!" });
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
 });
