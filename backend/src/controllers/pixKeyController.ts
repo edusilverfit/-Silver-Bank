@@ -24,11 +24,11 @@ export async function createPixKey(req: AuthRequest, res: Response) {
     }
 
     const normalizedKey =
-      type === "EMAIL" ? key.trim().toLowerCase() : key.replace(/\\D/g, "");
+      type === "EMAIL" ? key.trim().toLowerCase() : key.replace(/\D/g, "");
 
     if (
       type === "EMAIL" &&
-      !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedKey)
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedKey)
     ) {
       return res.status(400).json({
         success: false,
@@ -36,14 +36,14 @@ export async function createPixKey(req: AuthRequest, res: Response) {
       });
     }
 
-    if (type === "CPF" && !/^\\d{11}$/.test(normalizedKey)) {
+    if (type === "CPF" && !/^\d{11}$/.test(normalizedKey)) {
       return res.status(400).json({
         success: false,
         message: "O CPF deve conter 11 dígitos.",
       });
     }
 
-    if (type === "PHONE" && !/^\\d{10,13}$/.test(normalizedKey)) {
+    if (type === "PHONE" && !/^\d{10,13}$/.test(normalizedKey)) {
       return res.status(400).json({
         success: false,
         message: "Telefone inválido.",
