@@ -15,12 +15,13 @@ import {
 } from "../controllers/authControllers.js";
 
 import { prisma } from "../config/prisma.js";
+import loginLimiter from "../middlewares/loginRateLimit.js";
 
 const router = Router();
 
 // Cadastro e login
 router.post("/register", register);
-router.post("/login", login);
+router.post("/login", loginLimiter, login);
 
 // Solicitar recuperação de senha
 router.post("/forgot-password", requestPasswordReset);
