@@ -71,6 +71,20 @@ describe("App navigation", () => {
     expect(screen.getByText("Acesse sua conta")).toBeInTheDocument();
   });
 
+  test("renderiza a tela de redefinição de senha para a rota correspondente", () => {
+    window.history.replaceState({}, "", "/reset-password?token=reset-token");
+
+    render(<App />);
+
+    expect(screen.getByText("Crie uma nova senha")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Digite sua nova senha")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Confirme sua nova senha")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Voltar para o login" }));
+
+    expect(screen.getByText("Acesse sua conta")).toBeInTheDocument();
+  });
+
   test("acompanha mudanças de rota pelo histórico do navegador", async () => {
     render(<App />);
 
