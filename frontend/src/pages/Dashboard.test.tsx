@@ -148,6 +148,16 @@ describe("Dashboard", () => {
     });
   });
 
+  test("renderiza apenas um formulário para alteração de senha", async () => {
+    render(<Dashboard onLogout={vi.fn()} />);
+    await screen.findByText("Visão geral");
+
+    expect(screen.getAllByLabelText("Senha atual")).toHaveLength(1);
+    expect(screen.getAllByLabelText("Nova senha")).toHaveLength(1);
+    expect(screen.getAllByLabelText("Confirmar nova senha")).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Central de Segurança" })).toHaveLength(1);
+  });
+
   test("aciona logout a partir do dashboard", async () => {
     const onLogout = vi.fn();
     render(<Dashboard onLogout={onLogout} />);
