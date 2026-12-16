@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { apiRequest } from "./api";
 
 function makeResponse(body: unknown, status: number): Response {
@@ -10,6 +10,10 @@ function makeResponse(body: unknown, status: number): Response {
 }
 
 describe("apiRequest", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -144,4 +148,86 @@ describe("apiRequest", () => {
     expect(randomUUID).toHaveBeenCalledTimes(2);
   });
 
+  test("preserva headers personalizados junto com o content type e a autenticação", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(makeResponse({ success: true }, 200));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiRequest(
+      "/accounts",
+      {
+        headers: {
+          "X-Request-Id": "request-123",
+          "Content-Type": "application/custom+json",
+        },
+      },
+      "token-custom",
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        headers: {
+          "Content-Type": "application/custom+json",
+          Authorization: "Bearer token-custom",
+          "X-Request-Id": "request-123",
+        },
+      }),
+    );
+  });
+
+  test("não adiciona chave de idempotência a operações POST não financeiras", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(makeResponse({ success: true }, 200));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiRequest("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: "cliente@example.com" }),
+    });
+
+    const requestOptions = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(requestOptions.headers).not.toHaveProperty("Idempotency-Key");
+  });
+
+  test("não adiciona chave de idempotência a métodos diferentes de POST", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(makeResponse({ success: true }, 200));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiRequest("/accounts/deposit", { method: "GET" });
+
+    const requestOptions = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(requestOptions.headers).not.toHaveProperty("Idempotency-Key");
+  });
+
+  test("reutiliza a chave de idempotência quando a conexão falha antes da resposta", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Falha de conexão"))
+      .mockResolvedValueOnce(makeResponse({ success: true }, 200));
+    const randomUUID = vi.fn().mockReturnValue("network-retry-key");
+
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crypto", {
+      subtle: {
+        digest: vi.fn().mockResolvedValue(new Uint8Array(32).buffer),
+      },
+      randomUUID,
+    });
+
+    const options = {
+      method: "POST",
+      body: JSON.stringify({ amount: 250 }),
+    };
+
+    await expect(apiRequest("/accounts/transfer", options)).rejects.toThrow(
+      "Falha de conexão",
+    );
+    await apiRequest("/accounts/transfer", options);
+
+    const firstHeaders = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    const secondHeaders = fetchMock.mock.calls[1][1]?.headers as Record<string, string>;
+
+    expect(firstHeaders["Idempotency-Key"]).toBe("network-retry-key");
+    expect(secondHeaders["Idempotency-Key"]).toBe("network-retry-key");
+    expect(randomUUID).toHaveBeenCalledTimes(1);
+  });
 });
