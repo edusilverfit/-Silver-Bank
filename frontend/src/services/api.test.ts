@@ -77,4 +77,71 @@ describe("apiRequest", () => {
       "Erro na comunicação com o servidor.",
     );
   });
+
+  test("reutiliza a chave de idempotência quando uma operação financeira falha", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(makeResponse({ message: "Falha temporária" }, 503))
+      .mockResolvedValueOnce(makeResponse({ success: true }, 200));
+    const randomUUID = vi.fn().mockReturnValue("idempotency-retry-key");
+
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crypto", {
+      subtle: {
+        digest: vi.fn().mockResolvedValue(new Uint8Array(32).buffer),
+      },
+      randomUUID,
+    });
+
+    const options = {
+      method: "POST",
+      body: JSON.stringify({ amount: 100 }),
+    };
+
+    await expect(apiRequest("/accounts/deposit", options)).rejects.toThrow(
+      "Falha temporária",
+    );
+    await apiRequest("/accounts/deposit", options);
+
+    const firstHeaders = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    const secondHeaders = fetchMock.mock.calls[1][1]?.headers as Record<string, string>;
+
+    expect(firstHeaders["Idempotency-Key"]).toBe("idempotency-retry-key");
+    expect(secondHeaders["Idempotency-Key"]).toBe("idempotency-retry-key");
+    expect(randomUUID).toHaveBeenCalledTimes(1);
+  });
+
+  test("remove a chave de idempotência após uma operação financeira bem-sucedida", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(makeResponse({ success: true }, 200));
+    const randomUUID = vi
+      .fn()
+      .mockReturnValueOnce("idempotency-key-1")
+      .mockReturnValueOnce("idempotency-key-2");
+
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("crypto", {
+      subtle: {
+        digest: vi.fn().mockResolvedValue(new Uint8Array(32).buffer),
+      },
+      randomUUID,
+    });
+
+    const options = {
+      method: "POST",
+      body: JSON.stringify({ amount: 100 }),
+    };
+
+    await apiRequest("/accounts/withdraw", options);
+    await apiRequest("/accounts/withdraw", options);
+
+    const firstHeaders = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    const secondHeaders = fetchMock.mock.calls[1][1]?.headers as Record<string, string>;
+
+    expect(firstHeaders["Idempotency-Key"]).toBe("idempotency-key-1");
+    expect(secondHeaders["Idempotency-Key"]).toBe("idempotency-key-2");
+    expect(randomUUID).toHaveBeenCalledTimes(2);
+  });
+
 });
