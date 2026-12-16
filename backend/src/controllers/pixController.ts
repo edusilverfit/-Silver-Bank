@@ -10,6 +10,7 @@ import {
 } from "../utils/idempotency.js";
 import { createNotification } from "../services/notificationService.js";
 import { formatCurrencyBRL } from "../utils/currency.js";
+import { sendKnownError } from "../utils/httpErrors.js";
 import { validatePix } from "../utils/pix.js";
 
 export async function sendPix(req: AuthRequest, res: Response) {
@@ -225,8 +226,7 @@ export async function sendPix(req: AuthRequest, res: Response) {
     }
     console.error("Erro ao realizar Pix:", error);
 
-    if (error instanceof Error) {
-      const errors: Record<string, { status: number; message: string }> = {
+    const errors = {
         ORIGIN_ACCOUNT_NOT_FOUND: {
           status: 404,
           message: "Conta de origem não encontrada.",
@@ -243,17 +243,9 @@ export async function sendPix(req: AuthRequest, res: Response) {
           status: 409,
           message: "Saldo insuficiente para realizar o Pix.",
         },
-      };
+      };;
 
-      const knownError = errors[error.message];
-
-      if (knownError) {
-        return res.status(knownError.status).json({
-          success: false,
-          message: knownError.message,
-        });
-      }
-    }
+    if (sendKnownError(res, error, errors)) return;
 
     return res.status(500).json({
       success: false,
