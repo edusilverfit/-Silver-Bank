@@ -11,15 +11,11 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import securityActivityRoutes from "./routes/securityActivityRoutes.js";
 import virtualCardRoutes from "./routes/virtualCardRoutes.js";
 import authRateLimit from "./middlewares/authRateLimit.js";
+import { getAllowedOrigins } from "./config/cors.js";
 
 const app = express();
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://frontend-eduardo-akere.vercel.app",
-  "https://frontend-alpha-henna-bbpds6rrf9.vercel.app",
-  "https://frontend-git-main-eduardo-akere.vercel.app",
-];
+const allowedOrigins = getAllowedOrigins();
 
 app.use(
   cors({
