@@ -50,17 +50,17 @@ describe("dashboard utilities", () => {
       );
     });
 
-    it.each([["7_DAYS", 7], ["30_DAYS", 30]] as const)(
-      "subtracts %i days for %s",
-      (period, days) => {
-        const expected = new Date(referenceDate);
-        expected.setDate(expected.getDate() - days);
+    it.each([
+      { period: "7_DAYS", days: 7 },
+      { period: "30_DAYS", days: 30 },
+    ] as const)("subtracts $days days for $period", ({ period, days }) => {
+      const expected = new Date(referenceDate);
+      expected.setDate(expected.getDate() - days);
 
-        expect(getPeriodStartDate(period, referenceDate)).toBe(
-          expected.toISOString(),
-        );
-      },
-    );
+      expect(getPeriodStartDate(period, referenceDate)).toBe(
+        expected.toISOString(),
+      );
+    });
   });
 
   describe("formatCurrency", () => {
