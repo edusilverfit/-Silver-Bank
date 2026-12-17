@@ -21,6 +21,8 @@ describe("LandingPage", () => {
     }
 
     expect(screen.getByText(/pelo menos 3 transações concluídas/i)).toBeInTheDocument();
+    expect(screen.getAllByText("SILVER BANK")).toHaveLength(2);
+    expect(screen.getAllByText("S").length).toBeGreaterThanOrEqual(2);
   });
 
   test("encaminha as ações de acesso e abertura de conta", () => {
