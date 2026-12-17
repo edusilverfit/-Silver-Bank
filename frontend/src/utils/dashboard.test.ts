@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { Transaction } from "../types/dashboard";
 import {
+  filterTransactionsByPeriod,
+  filterTransactionsByType,
   formatCurrency,
   formatTransactionType,
   getPeriodStartDate,
@@ -87,5 +90,31 @@ describe("dashboard utilities", () => {
     it("preserves unknown transaction types", () => {
       expect(formatTransactionType("REFUND")).toBe("REFUND");
     });
+  });
+});
+
+describe("transaction filters", () => {
+  const referenceDate = new Date(2026, 11, 16, 15, 30);
+  const transactions = [
+    { id: "1", type: "DEPOSIT", createdAt: new Date(2026, 11, 16, 10).toISOString() },
+    { id: "2", type: "PIX", createdAt: new Date(2026, 11, 10, 10).toISOString() },
+    { id: "3", type: "TRANSFER", createdAt: new Date(2026, 10, 1, 10).toISOString() },
+  ] as Transaction[];
+
+  it("filters transactions by type and preserves all for ALL", () => {
+    expect(filterTransactionsByType(transactions, "PIX").map(({ id }) => id)).toEqual(["2"]);
+    expect(filterTransactionsByType(transactions, "ALL")).toBe(transactions);
+  });
+
+  it("filters transactions from today using the reference date", () => {
+    expect(filterTransactionsByPeriod(transactions, "TODAY", referenceDate).map(({ id }) => id)).toEqual(["1"]);
+  });
+
+  it("filters transactions from the last seven days", () => {
+    expect(filterTransactionsByPeriod(transactions, "7_DAYS", referenceDate).map(({ id }) => id)).toEqual(["1"]);
+  });
+
+  it("returns all transactions when period is ALL", () => {
+    expect(filterTransactionsByPeriod(transactions, "ALL", referenceDate)).toBe(transactions);
   });
 });
