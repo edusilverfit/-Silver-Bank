@@ -6,6 +6,7 @@ import { useDashboardNotifications } from "../hooks/useDashboardNotifications";
 import { useSecurityActivities } from "../hooks/useSecurityActivities";
 import { useProfile } from "../hooks/useProfile";
 import { useChangePassword } from "../hooks/useChangePassword";
+import { usePixKeys } from "../hooks/usePixKeys";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -50,7 +51,19 @@ function Dashboard({ onLogout }: DashboardProps) {
     pagination,
     loadTransactions,
   } = useDashboardTransactions();
-  const [pixKeys, setPixKeys] = useState<PixKey[]>([]);
+  const {
+    pixKeys,
+    newPixKey,
+    setNewPixKey,
+    pixKeyType,
+    setPixKeyType,
+    pixKeyLoading,
+    pixKeyMessage,
+    pixKeyError,
+    loadPixKeys,
+    handleCreatePixKey,
+    handleDeletePixKey,
+  } = usePixKeys();
   const {
     virtualCard,
     virtualCardLoading,
@@ -103,11 +116,6 @@ function Dashboard({ onLogout }: DashboardProps) {
   const [pixMessage, setPixMessage] = useState("");
   const [pixError, setPixError] = useState("");
 
-  const [newPixKey, setNewPixKey] = useState("");
-  const [pixKeyType, setPixKeyType] = useState("EMAIL");
-  const [pixKeyLoading, setPixKeyLoading] = useState(false);
-  const [pixKeyMessage, setPixKeyMessage] = useState("");
-  const [pixKeyError, setPixKeyError] = useState("");
   const [searchTransaction, setSearchTransaction] = useState("");
 
   const [paginationError, setPaginationError] = useState("");
@@ -240,15 +248,14 @@ function Dashboard({ onLogout }: DashboardProps) {
       throw new Error("Sessão não encontrada. Faça login novamente.");
     }
 
-    const [accountData, pixKeyData, userData] = await Promise.all([
+    const [accountData, userData] = await Promise.all([
       apiRequest("/accounts", {}, token),
-      apiRequest("/accounts/pix-keys", {}, token),
       apiRequest("/auth/me", {}, token),
       loadTransactions({ page, filter, period, search }),
+      loadPixKeys(token),
     ]);
 
     setAccount(accountData.account);
-    setPixKeys(pixKeyData.pixKeys);
     setUser(userData.user);
   }
 
@@ -455,86 +462,6 @@ function Dashboard({ onLogout }: DashboardProps) {
       );
     } finally {
       setOperationLoading(false);
-    }
-  }
-
-  async function handleCreatePixKey() {
-    setPixKeyMessage("");
-    setPixKeyError("");
-
-    if (!newPixKey.trim()) {
-      setPixKeyError("Informe uma chave Pix.");
-      return;
-    }
-
-    try {
-      setPixKeyLoading(true);
-
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão não encontrada. Faça login novamente.");
-      }
-
-      const result = await apiRequest(
-        "/accounts/pix-keys",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            type: pixKeyType,
-            key: newPixKey.trim(),
-          }),
-        },
-        token
-      );
-
-      setPixKeyMessage(result.message || "Chave Pix cadastrada com sucesso!");
-      setNewPixKey("");
-      await loadDashboard();
-    } catch (err) {
-      setPixKeyError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível cadastrar a chave Pix."
-      );
-    } finally {
-      setPixKeyLoading(false);
-    }
-  }
-
-  async function handleDeletePixKey(id: string) {
-    setPixKeyMessage("");
-    setPixKeyError("");
-
-    if (!window.confirm("Tem certeza que deseja excluir esta chave Pix?")) {
-      return;
-    }
-
-    try {
-      setPixKeyLoading(true);
-
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão não encontrada. Faça login novamente.");
-      }
-
-      const result = await apiRequest(
-        `/accounts/pix-keys/${id}`,
-        { method: "DELETE" },
-        token
-      );
-
-      setPixKeyMessage(result.message || "Chave Pix excluída com sucesso!");
-      await loadDashboard();
-    } catch (err) {
-      setPixKeyError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível excluir a chave Pix."
-      );
-    } finally {
-      setPixKeyLoading(false);
     }
   }
 
