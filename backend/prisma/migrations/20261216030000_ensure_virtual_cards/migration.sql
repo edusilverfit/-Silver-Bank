@@ -45,6 +45,9 @@ ALTER TABLE "VirtualCard"
 CREATE UNIQUE INDEX IF NOT EXISTS "VirtualCard_userId_modality_key"
 ON "VirtualCard"("userId", "modality");
 
+-- Replace the legacy one-card-per-user constraint with the modality-aware constraint.
+DROP INDEX IF EXISTS "VirtualCard_userId_key";
+
 CREATE INDEX IF NOT EXISTS "VirtualCard_userId_idx"
 ON "VirtualCard"("userId");
 
