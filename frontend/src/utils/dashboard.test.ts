@@ -5,6 +5,7 @@ import {
   filterTransactionsByType,
   formatCurrency,
   formatTransactionType,
+  getFinancialSummary,
   getPeriodStartDate,
   isPeriodFilter,
   isTransactionFilter,
@@ -116,5 +117,40 @@ describe("transaction filters", () => {
 
   it("returns all transactions when period is ALL", () => {
     expect(filterTransactionsByPeriod(transactions, "ALL", referenceDate)).toBe(transactions);
+  });
+});
+
+describe("getFinancialSummary", () => {
+  const accountId = "account-1";
+  const transactions = [
+    { amount: "125.50", status: "COMPLETED", toAccountId: accountId, fromAccountId: "account-2" },
+    { amount: "40.25", status: "COMPLETED", toAccountId: "account-2", fromAccountId: accountId },
+    { amount: "300.00", status: "PENDING", toAccountId: accountId, fromAccountId: "account-3" },
+    { amount: "75.00", status: "COMPLETED", toAccountId: "account-3", fromAccountId: "account-4" },
+  ] as Transaction[];
+
+  it("sums completed incoming and outgoing transactions for the account", () => {
+    expect(getFinancialSummary(transactions, accountId)).toEqual({
+      income: 125.5,
+      expenses: 40.25,
+    });
+  });
+
+  it("returns zero totals when no account is selected", () => {
+    expect(getFinancialSummary(transactions)).toEqual({
+      income: 0,
+      expenses: 0,
+    });
+    expect(getFinancialSummary(transactions, null)).toEqual({
+      income: 0,
+      expenses: 0,
+    });
+  });
+
+  it("returns zero totals when there are no transactions", () => {
+    expect(getFinancialSummary([], accountId)).toEqual({
+      income: 0,
+      expenses: 0,
+    });
   });
 });
