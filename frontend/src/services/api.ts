@@ -24,6 +24,10 @@ const API_URL = getApiBaseUrl(
   import.meta.env.PROD,
 );
 
+export function buildApiUrl(endpoint: string): string {
+  return `${API_URL}${endpoint}`;
+}
+
 async function createRequestFingerprint(value: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -70,7 +74,7 @@ export async function apiRequest(
     headers["Idempotency-Key"] = idempotencyKey;
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const response = await fetch(buildApiUrl(endpoint), {
     ...options,
     headers,
   });
