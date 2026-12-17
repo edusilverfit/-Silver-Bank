@@ -323,7 +323,7 @@ function Dashboard({ onLogout }: DashboardProps) {
   }
 
   if (dashboardError && !account) {
-    return <div className="dashboard-error">{error}</div>;
+    return <div className="dashboard-error">{dashboardError}</div>;
   }
 
   if (!account) {
