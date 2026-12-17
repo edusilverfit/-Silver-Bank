@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiRequest, buildApiUrl } from "../services/api";
 import { useVirtualCard } from "../hooks/useVirtualCard";
 import { useDashboardTransactions } from "../hooks/useDashboardTransactions";
+import { useDashboardNotifications } from "../hooks/useDashboardNotifications";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -33,7 +34,6 @@ import type {
   Account,
   DashboardPage,
   DashboardProps,
-  Notification,
   PixKey,
   SecurityActivity,
   User,
@@ -59,11 +59,17 @@ function Dashboard({ onLogout }: DashboardProps) {
     handleToggleVirtualCard,
   } = useVirtualCard();
   const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [notificationOpen, setNotificationOpen] = useState(false);
-  const [notificationLoading, setNotificationLoading] = useState(false);
-  const [notificationError, setNotificationError] = useState("");
+  const {
+    notifications,
+    unreadCount,
+    notificationOpen,
+    notificationLoading,
+    notificationError,
+    loadNotifications,
+    handleReadNotification,
+    handleReadAllNotifications,
+    handleToggleNotifications,
+  } = useDashboardNotifications();
 
   const [securityActivities, setSecurityActivities] = useState<SecurityActivity[]>([]);
 const [securityLoading, setSecurityLoading] = useState(false);
@@ -223,40 +229,12 @@ const [passwordError, setPasswordError] = useState("");
       apiRequest("/accounts", {}, token),
       apiRequest("/accounts/pix-keys", {}, token),
       apiRequest("/auth/me", {}, token),
-      apiRequest("/notifications", {}, token),
       loadTransactions({ page, filter, period, search }),
     ]);
 
     setAccount(accountData.account);
     setPixKeys(pixKeyData.pixKeys);
     setUser(userData.user);
-    setNotifications(notificationData.notifications);
-    setUnreadCount(notificationData.unreadCount);
-  }
-
-    async function loadNotifications() {
-    setNotificationError("");
-    setNotificationLoading(true);
-
-    try {
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão expirada. Faça login novamente.");
-      }
-
-      const result = await apiRequest("/notifications", {}, token);
-      setNotifications(result.notifications);
-      setUnreadCount(result.unreadCount);
-    } catch (err) {
-      setNotificationError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível carregar as notificações."
-      );
-    } finally {
-      setNotificationLoading(false);
-    }
   }
 
   async function loadSecurityActivities() {
@@ -287,88 +265,6 @@ const [passwordError, setPasswordError] = useState("");
     setSecurityLoading(false);
   }
 }
-
-  async function handleReadNotification(notification: Notification) {
-    if (notification.readAt) {
-      return;
-    }
-
-    setNotificationError("");
-    setNotificationLoading(true);
-
-    try {
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão expirada. Faça login novamente.");
-      }
-
-      await apiRequest(
-        `/notifications/${encodeURIComponent(notification.id)}/read`,
-        { method: "PATCH" },
-        token
-      );
-
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notification.id
-            ? { ...item, readAt: new Date().toISOString() }
-            : item
-        )
-      );
-      setUnreadCount((count) => Math.max(0, count - 1));
-    } catch (err) {
-      setNotificationError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível marcar a notificação como lida."
-      );
-    } finally {
-      setNotificationLoading(false);
-    }
-  }
-
-  async function handleReadAllNotifications() {
-    setNotificationError("");
-    setNotificationLoading(true);
-
-    try {
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão expirada. Faça login novamente.");
-      }
-
-      await apiRequest(
-        "/notifications/read-all",
-        { method: "PATCH" },
-        token
-      );
-
-      const readAt = new Date().toISOString();
-      setNotifications((current) =>
-        current.map((notification) => ({ ...notification, readAt }))
-      );
-      setUnreadCount(0);
-    } catch (err) {
-      setNotificationError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível marcar todas as notificações como lidas."
-      );
-    } finally {
-      setNotificationLoading(false);
-    }
-  }
-
-  function handleToggleNotifications() {
-    const opening = !notificationOpen;
-    setNotificationOpen(opening);
-
-    if (opening) {
-      void loadNotifications();
-    }
-  }
 
   async function handlePageChange(page: number) {
     setPaginationError("");
