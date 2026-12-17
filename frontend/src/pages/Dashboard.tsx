@@ -14,6 +14,7 @@ import BankCard from "../components/bankcard";
 import DashboardHeader from "../components/DashboardHeader";
 import DashboardSidebar from "../components/DashboardSidebar";
 import SecurityActivityPanel from "../components/SecurityActivityPanel";
+import OperationsPanel from "../components/OperationsPanel";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -508,48 +509,14 @@ function Dashboard({ onLogout }: DashboardProps) {
       )}
 
       {activePage === "operations" && (
-        <>
-          <section className="operations-section" id="operations">
-        <h2>Operações bancárias</h2>
-
-        <div className="operation-card">
-          <label htmlFor="amount">Valor da operação</label>
-
-          <input
-            id="amount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="Ex: 150.00"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-          />
-
-          <div className="operation-buttons">
-            <button
-              type="button"
-              disabled={operationLoading}
-              onClick={() => handleOperation("deposit")}
-            >
-              {operationLoading ? "Processando..." : "Depositar"}
-            </button>
-
-            <button
-              type="button"
-              className="withdraw-button"
-              disabled={operationLoading}
-              onClick={() => handleOperation("withdraw")}
-            >
-              {operationLoading ? "Processando..." : "Sacar"}
-            </button>
-          </div>
-
-          {message && <p className="operation-success">{message}</p>}
-
-          {operationError && <p className="operation-error">{operationError}</p>}
-        </div>
-      </section>
-        </>
+        <OperationsPanel
+          amount={amount}
+          loading={operationLoading}
+          message={message}
+          error={operationError}
+          onAmountChange={setAmount}
+          onOperation={handleOperation}
+        />
       )}
 
       {activePage === "transfers" && (
