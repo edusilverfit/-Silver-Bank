@@ -6,6 +6,7 @@ import {
   filterTransactionsByType,
   formatCurrency,
   formatTransactionType,
+  searchTransactions,
   getFinancialSummary,
   getPeriodStartDate,
   isPeriodFilter,
@@ -183,23 +184,10 @@ const [passwordError, setPasswordError] = useState("");
     [filteredTransactions, periodFilter, periodReferenceDate],
   );
 
-    const searchedTransactions = useMemo(() => {
-      const search = searchTransaction.trim().toLowerCase();
-
-      if (!search) {
-        return periodFilteredTransactions;
-      }
-
-      return periodFilteredTransactions.filter((transaction) => {
-        const description = transaction.description || "";
-        const type = formatTransactionType(transaction.type);
-
-        return (
-          description.toLowerCase().includes(search) ||
-          type.toLowerCase().includes(search)
-        );
-      });
-    }, [periodFilteredTransactions, searchTransaction]);
+    const searchedTransactions = useMemo(
+      () => searchTransactions(periodFilteredTransactions, searchTransaction),
+      [periodFilteredTransactions, searchTransaction],
+    );
 
   const financialSummary = useMemo(
     () => getFinancialSummary(transactions, account?.id),

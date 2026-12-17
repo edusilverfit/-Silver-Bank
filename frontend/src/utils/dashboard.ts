@@ -110,6 +110,27 @@ export function filterTransactionsByPeriod(
   });
 }
 
+export function searchTransactions(
+  transactions: Transaction[],
+  query: string,
+): Transaction[] {
+  const normalizedQuery = query.trim().toLowerCase();
+
+  if (!normalizedQuery) {
+    return transactions;
+  }
+
+  return transactions.filter((transaction) => {
+    const description = transaction.description || "";
+    const type = formatTransactionType(transaction.type);
+
+    return (
+      description.toLowerCase().includes(normalizedQuery) ||
+      type.toLowerCase().includes(normalizedQuery)
+    );
+  });
+}
+
 export function getFinancialSummary(
   transactions: Transaction[],
   accountId?: string | null,
