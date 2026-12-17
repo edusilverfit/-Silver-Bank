@@ -21,12 +21,16 @@ jest.doMock("./routes/securityActivityRoutes.js", () => ({ __esModule: true, def
 jest.doMock("./routes/virtualCardRoutes.js", () => ({ __esModule: true, default: express.Router() }));
 jest.doMock("express-rate-limit", () => ({
   __esModule: true,
-  default: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+  rateLimit: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 const app = require("./app.js").default as express.Express;
 
 describe("Express application", () => {
+  test("confia em um proxy reverso para identificar o IP real do cliente", () => {
+    expect(app.get("trust proxy")).toBe(1);
+  });
+
   test("monta a rota de saúde", async () => {
     const response = await request(app).get("/api/health");
 
