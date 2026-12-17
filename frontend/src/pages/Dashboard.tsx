@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest, buildApiUrl } from "../services/api";
+import { useVirtualCard } from "../hooks/useVirtualCard";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -37,7 +38,6 @@ import type {
   SecurityActivity,
   Transaction,
   User,
-  VirtualCard,
 } from "../types/dashboard";
 
 function Dashboard({ onLogout }: DashboardProps) {
@@ -46,11 +46,15 @@ function Dashboard({ onLogout }: DashboardProps) {
   const [user, setUser] = useState<User | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [pixKeys, setPixKeys] = useState<PixKey[]>([]);
-  const [virtualCard, setVirtualCard] = useState<VirtualCard | null>(null);
-  const [virtualCardLoading, setVirtualCardLoading] = useState(true);
-  const [virtualCardError, setVirtualCardError] = useState("");
-  const [virtualCardActionLoading, setVirtualCardActionLoading] = useState(false);
-  const [virtualCardMessage, setVirtualCardMessage] = useState("");
+  const {
+    virtualCard,
+    virtualCardLoading,
+    virtualCardError,
+    virtualCardActionLoading,
+    virtualCardMessage,
+    loadVirtualCard,
+    handleToggleVirtualCard,
+  } = useVirtualCard();
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -258,78 +262,7 @@ const [passwordError, setPasswordError] = useState("");
     setUnreadCount(notificationData.unreadCount);
   }
 
-  async function loadVirtualCard() {
-  setVirtualCardLoading(true);
-  setVirtualCardError("");
-
-  try {
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão expirada. Faça login novamente.");
-    }
-
-    const result = await apiRequest("/virtual-card", {}, token);
-
-    setVirtualCard(result.card);
-  } catch (err) {
-    setVirtualCardError(
-      err instanceof Error
-        ? err.message
-        : "Não foi possível carregar o cartão virtual."
-    );
-  } finally {
-    setVirtualCardLoading(false);
-  }
-}
-
-async function handleToggleVirtualCard() {
-  if (!virtualCard) {
-    return;
-  }
-
-  setVirtualCardActionLoading(true);
-  setVirtualCardMessage("");
-  setVirtualCardError("");
-
-  try {
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão expirada. Faça login novamente.");
-    }
-
-    const isBlocking = virtualCard.status === "ACTIVE";
-
-    const endpoint = isBlocking
-      ? "/virtual-card/block"
-      : "/virtual-card/unblock";
-
-    const result = await apiRequest(
-      endpoint,
-      { method: "PATCH" },
-      token
-    );
-
-    setVirtualCard(result.card);
-
-    setVirtualCardMessage(
-      isBlocking
-        ? "Cartão virtual bloqueado com sucesso."
-        : "Cartão virtual desbloqueado com sucesso."
-    );
-  } catch (err) {
-    setVirtualCardError(
-      err instanceof Error
-        ? err.message
-        : "Não foi possível atualizar o cartão virtual."
-    );
-  } finally {
-    setVirtualCardActionLoading(false);
-  }
-}
-
-  async function loadNotifications() {
+    async function loadNotifications() {
     setNotificationError("");
     setNotificationLoading(true);
 
