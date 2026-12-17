@@ -8,6 +8,7 @@ import { useProfile } from "../hooks/useProfile";
 import { useChangePassword } from "../hooks/useChangePassword";
 import { usePixKeys } from "../hooks/usePixKeys";
 import { useTransfer } from "../hooks/useTransfer";
+import { usePixPayment } from "../hooks/usePixPayment";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -115,11 +116,16 @@ function Dashboard({ onLogout }: DashboardProps) {
   useState<PeriodFilter>("ALL");
   const [periodReferenceDate] = useState(() => new Date());
 
-  const [pixKey, setPixKey] = useState("");
-  const [pixAmount, setPixAmount] = useState("");
-  const [pixLoading, setPixLoading] = useState(false);
-  const [pixMessage, setPixMessage] = useState("");
-  const [pixError, setPixError] = useState("");
+  const {
+    pixKey,
+    setPixKey,
+    pixAmount,
+    setPixAmount,
+    pixLoading,
+    pixMessage,
+    pixError,
+    handlePix,
+  } = usePixPayment(loadDashboard);
 
   const [searchTransaction, setSearchTransaction] = useState("");
 
@@ -304,65 +310,6 @@ function Dashboard({ onLogout }: DashboardProps) {
 
     initializeDashboard();
   }, []);
-
-  async function handlePix() {
-  setPixMessage("");
-  setPixError("");
-
-  if (!pixKey.trim()) {
-    setPixError("Informe a chave Pix do destinatário.");
-    return;
-  }
-
-  if (
-    !pixAmount ||
-    !/^\d+(\.\d{1,2})?$/.test(pixAmount) ||
-    Number(pixAmount) <= 0
-  ) {
-    setPixError("Informe um valor válido. Exemplo: 30.00");
-    return;
-  }
-
-  try {
-    setPixLoading(true);
-
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão não encontrada. Faça login novamente.");
-    }
-
-    const result = await apiRequest(
-      "/accounts/pix",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          key: pixKey.trim(),
-          amount: pixAmount,
-        }),
-      },
-
-      token
-    );
-
-    setPixMessage(
-      result.message || "Pix realizado com sucesso!"
-    );
-
-    setPixKey("");
-    setPixAmount("");
-
-    await loadDashboard();
-  } catch (err) {
-    setPixError(
-      err instanceof Error
-        ? err.message
-        : "Não foi possível realizar o Pix."
-    );
-  } finally {
-    setPixLoading(false);
-  }
-}
 
   async function handleOperation(type: "deposit" | "withdraw") {
     setMessage("");
