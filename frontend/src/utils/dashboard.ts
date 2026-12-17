@@ -9,6 +9,11 @@ export type TransactionFilter =
 
 export type PeriodFilter = "TODAY" | "7_DAYS" | "30_DAYS" | "ALL";
 
+export interface FinancialSummary {
+  income: number;
+  expenses: number;
+}
+
 export function isTransactionFilter(value: string): value is TransactionFilter {
   return (
     value === "ALL" ||
@@ -103,4 +108,34 @@ export function filterTransactionsByPeriod(
 
     return transactionDate >= startDate;
   });
+}
+
+export function getFinancialSummary(
+  transactions: Transaction[],
+  accountId?: string | null,
+): FinancialSummary {
+  if (!accountId) {
+    return { income: 0, expenses: 0 };
+  }
+
+  return transactions.reduce<FinancialSummary>(
+    (summary, transaction) => {
+      if (transaction.status !== "COMPLETED") {
+        return summary;
+      }
+
+      const amount = Number(transaction.amount);
+
+      if (transaction.toAccountId === accountId) {
+        summary.income += amount;
+      }
+
+      if (transaction.fromAccountId === accountId) {
+        summary.expenses += amount;
+      }
+
+      return summary;
+    },
+    { income: 0, expenses: 0 },
+  );
 }
