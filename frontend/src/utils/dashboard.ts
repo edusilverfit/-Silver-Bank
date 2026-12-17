@@ -1,3 +1,5 @@
+import type { Transaction } from "../types/dashboard";
+
 export type TransactionFilter =
   | "ALL"
   | "DEPOSIT"
@@ -62,4 +64,43 @@ export function formatTransactionType(type: string): string {
   };
 
   return types[type] || type;
+}
+
+export function filterTransactionsByType(
+  transactions: Transaction[],
+  filter: TransactionFilter,
+): Transaction[] {
+  if (filter === "ALL") {
+    return transactions;
+  }
+
+  return transactions.filter((transaction) => transaction.type === filter);
+}
+
+export function filterTransactionsByPeriod(
+  transactions: Transaction[],
+  period: PeriodFilter,
+  referenceDate = new Date(),
+): Transaction[] {
+  if (period === "ALL") {
+    return transactions;
+  }
+
+  return transactions.filter((transaction) => {
+    const transactionDate = new Date(transaction.createdAt);
+
+    if (period === "TODAY") {
+      return (
+        transactionDate.getDate() === referenceDate.getDate() &&
+        transactionDate.getMonth() === referenceDate.getMonth() &&
+        transactionDate.getFullYear() === referenceDate.getFullYear()
+      );
+    }
+
+    const days = period === "7_DAYS" ? 7 : 30;
+    const startDate = new Date(referenceDate);
+    startDate.setDate(startDate.getDate() - days);
+
+    return transactionDate >= startDate;
+  });
 }
