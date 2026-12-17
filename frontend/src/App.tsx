@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
+import LandingPage from "./pages/LandingPage";
 import Login from "./pages/login";
 import Register from "./pages/register";
 import ResetPassword from "./pages/ResetPassword";
@@ -24,7 +25,7 @@ function App() {
   function handleLogout() {
     localStorage.removeItem("silver_token");
     setToken(null);
-    navigate("/login");
+    navigate("/");
   }
 
   if (currentPath === "/reset-password") {
@@ -38,7 +39,7 @@ function App() {
   if (currentPath === "/register") {
     return (
       <Register
-        onBack={() => navigate("/login")}
+        onBack={() => navigate("/")}
         onSuccess={() => navigate("/login")}
       />
     );
@@ -48,10 +49,19 @@ function App() {
     return <Dashboard onLogout={handleLogout} />;
   }
 
+  if (currentPath === "/login") {
+    return (
+      <Login
+        onLogin={handleLogin}
+        onForgotPassword={() => navigate("/forgot-password")}
+        onRegister={() => navigate("/register")}
+      />
+    );
+  }
+
   return (
-    <Login
-      onLogin={handleLogin}
-      onForgotPassword={() => navigate("/forgot-password")}
+    <LandingPage
+      onLogin={() => navigate("/login")}
       onRegister={() => navigate("/register")}
     />
   );
