@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { apiRequest } from "../services/api";
+import { apiRequest, buildApiUrl } from "../services/api";
 import BankCard from "../components/bankcard";
 import {
   formatCurrency,
@@ -195,7 +195,7 @@ const [passwordError, setPasswordError] = useState("");
       }
 
       const response = await fetch(
-        `http://localhost:3001/api/accounts/statement/pdf?${params.toString()}`,
+        `${buildApiUrl("/accounts/statement/pdf")}?${params.toString()}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
