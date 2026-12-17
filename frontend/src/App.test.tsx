@@ -25,6 +25,18 @@ describe("App navigation", () => {
     window.history.pushState({}, "", "/login");
   });
 
+  test("exibe a página principal pública e permite acessar o login", () => {
+    window.history.pushState({}, "", "/");
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: /o próximo passo da sua vida financeira/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Acessar conta" }));
+    expect(screen.getByText("Acesse sua conta")).toBeInTheDocument();
+  });
+
   test("navega da tela de login para recuperação de senha e retorna", () => {
     render(<App />);
 
