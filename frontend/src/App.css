@@ -3326,25 +3326,31 @@ footer {
 .public-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: #f5f5f5;
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -1.2px;
+  gap: 12px;
+  color: #d4af37;
   text-decoration: none;
   white-space: nowrap;
 }
-.public-brand-light { font-weight: 400; }
+.public-brand-name {
+  color: #d4af37;
+  font-family: Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
 .public-brand-mark {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   place-items: center;
-  border-radius: 12px 12px 12px 3px;
-  background: var(--public-orange);
-  color: #fff;
-  font-size: 23px;
-  font-weight: 800;
+  border: 2px solid #d4af37;
+  border-radius: 12px;
+  color: #d4af37;
+  font-family: Georgia, serif;
+  font-size: 27px;
+  font-weight: bold;
+  text-shadow: 0 0 18px rgba(212, 175, 55, 0.4);
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.12), inset 0 0 15px rgba(212, 175, 55, 0.05);
 }
 .public-navigation { display: flex; align-items: center; gap: clamp(18px, 3vw, 42px); }
 .public-navigation a {
@@ -3533,14 +3539,28 @@ footer {
 .public-cards-cta strong { font-size: 16px; }
 .public-cards-cta span { margin-top: 6px; color: #aaa; font-size: 11px; }
 .public-security { display: flex; align-items: center; gap: 32px; padding: 78px clamp(24px, 9vw, 145px); background: #101010; }
-.public-security-symbol { display: grid; width: 78px; height: 78px; flex: 0 0 auto; place-items: center; border-radius: 22px 22px 22px 5px; background: var(--public-orange); color: #080808; font-size: 42px; font-weight: 800; }
+.public-security-symbol {
+  display: grid;
+  width: 78px;
+  height: 78px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid #d4af37;
+  border-radius: 18px;
+  color: #d4af37;
+  font-family: Georgia, serif;
+  font-size: 48px;
+  font-weight: bold;
+  text-shadow: 0 0 18px rgba(212, 175, 55, 0.4);
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.12), inset 0 0 15px rgba(212, 175, 55, 0.05);
+}
 .public-security > div:nth-child(2) { max-width: 620px; }
 .public-security h2 { margin: 9px 0; font-size: 36px; }
 .public-security p { font-size: 12px; }
 .public-security-link { margin-left: auto; padding: 12px 0; border: 0; background: transparent; color: var(--public-orange-dark); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .public-footer { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 20px; padding: 20px clamp(24px, 7vw, 112px); background: #050505; color: #aaa; }
-.public-footer .public-brand { color: #f5f5f5; font-size: 18px; }
-.public-footer .public-brand-mark { width: 31px; height: 31px; font-size: 18px; }
+.public-footer .public-brand-name { font-size: 16px; letter-spacing: 2px; }
+.public-footer .public-brand-mark { width: 35px; height: 35px; font-size: 22px; }
 .public-footer > span { font-size: 10px; }
 .public-footer > button { border: 0; background: transparent; color: #d4af37; font-size: 11px; font-weight: 700; }
 @media (max-width: 950px) {
@@ -3552,7 +3572,8 @@ footer {
 }
 @media (max-width: 680px) {
   .public-header { gap: 15px; }
-  .public-brand { font-size: 20px; }
+  .public-brand-name { font-size: 17px; letter-spacing: 1.8px; }
+  .public-brand-mark { width: 38px; height: 38px; font-size: 24px; }
   .public-header-actions { gap: 7px; }
   .public-login-button, .public-open-button { min-height: 39px; padding: 0 11px; font-size: 10px; }
   .public-navigation { justify-content: flex-start; gap: 20px; overflow-x: auto; }
