@@ -6,6 +6,7 @@ import {
   filterTransactionsByType,
   formatCurrency,
   formatTransactionType,
+  getFinancialSummary,
   getPeriodStartDate,
   isPeriodFilter,
   isTransactionFilter,
@@ -200,38 +201,10 @@ const [passwordError, setPasswordError] = useState("");
       });
     }, [periodFilteredTransactions, searchTransaction]);
 
-  const financialSummary = useMemo(() => {
-  if (!account) {
-    return {
-      income: 0,
-      expenses: 0,
-    };
-  }
-
-  let income = 0;
-  let expenses = 0;
-
-  transactions.forEach((transaction) => {
-    if (transaction.status !== "COMPLETED") {
-      return;
-    }
-
-    const amount = Number(transaction.amount);
-
-    if (transaction.toAccountId === account.id) {
-      income += amount;
-    }
-
-    if (transaction.fromAccountId === account.id) {
-      expenses += amount;
-    }
-  });
-
-  return {
-    income,
-    expenses,
-  };
-}, [account, transactions]);
+  const financialSummary = useMemo(
+    () => getFinancialSummary(transactions, account?.id),
+    [account?.id, transactions],
+  );
 
   const chartData: { name: string; valor: number }[] = [
     { name: "Entradas", valor: financialSummary.income },
