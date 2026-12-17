@@ -25,7 +25,7 @@ export function useAccountOperations(
     setMessage("");
     setError("");
 
-    if (!amount || !/^\\d+(\\.\\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+    if (!amount || !/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
       setError("Informe um valor válido. Exemplo: 150.00");
       return;
     }
