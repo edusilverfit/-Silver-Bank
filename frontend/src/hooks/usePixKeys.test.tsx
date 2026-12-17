@@ -115,9 +115,10 @@ describe("usePixKeys", () => {
     mockedApiRequest.mockRejectedValueOnce(new Error("Falha na API"));
     const { result } = renderHook(() => usePixKeys());
 
+    act(() => result.current.setNewPixKey("user@example.com"));
     await act(async () => result.current.handleCreatePixKey());
 
-    expect(result.current.pixKeyError).toBe("Informe uma chave Pix.");
+    expect(result.current.pixKeyError).toBe("Falha na API");
     expect(result.current.pixKeyLoading).toBe(false);
   });
 });
