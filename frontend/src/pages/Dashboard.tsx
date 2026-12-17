@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest, buildApiUrl } from "../services/api";
 import { useVirtualCard } from "../hooks/useVirtualCard";
+import { useDashboardTransactions } from "../hooks/useDashboardTransactions";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -33,10 +34,8 @@ import type {
   DashboardPage,
   DashboardProps,
   Notification,
-  Pagination,
   PixKey,
   SecurityActivity,
-  Transaction,
   User,
 } from "../types/dashboard";
 
@@ -44,7 +43,11 @@ function Dashboard({ onLogout }: DashboardProps) {
   const [activePage, setActivePage] = useState<DashboardPage>("overview");
   const [account, setAccount] = useState<Account | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const {
+    transactions,
+    pagination,
+    loadTransactions,
+  } = useDashboardTransactions();
   const [pixKeys, setPixKeys] = useState<PixKey[]>([]);
   const {
     virtualCard,
@@ -96,12 +99,6 @@ const [securityError, setSecurityError] = useState("");
   const [pixKeyError, setPixKeyError] = useState("");
   const [searchTransaction, setSearchTransaction] = useState("");
 
-  const [pagination, setPagination] = useState<Pagination>({
-    page: 1,
-    limit: 10,
-    total: 0,
-    totalPages: 0,
-  });
   const [paginationError, setPaginationError] = useState("");
 
   const [profileName, setProfileName] = useState("");
@@ -222,41 +219,16 @@ const [passwordError, setPasswordError] = useState("");
       throw new Error("Sessão não encontrada. Faça login novamente.");
     }
 
-    const params = new URLSearchParams();
-    params.set("page", String(page));
-
-    if (search.trim()) {
-  params.set("search", search.trim());
-}
-
-    if (filter !== "ALL") {
-      params.set("type", filter);
-    }
-
-    const startDate = getPeriodStartDate(period);
-
-    if (startDate) {
-      params.set("startDate", startDate);
-    }
-
-    const [
-  accountData,
-  statementData,
-  pixKeyData,
-  userData,
-  notificationData,
-] = await Promise.all([
-  apiRequest("/accounts", {}, token),
-  apiRequest(`/accounts/statement?${params.toString()}`, {}, token),
-  apiRequest("/accounts/pix-keys", {}, token),
-  apiRequest("/auth/me", {}, token),
-  apiRequest("/notifications", {}, token),
-]);
+    const [accountData, pixKeyData, userData, notificationData] = await Promise.all([
+      apiRequest("/accounts", {}, token),
+      apiRequest("/accounts/pix-keys", {}, token),
+      apiRequest("/auth/me", {}, token),
+      apiRequest("/notifications", {}, token),
+      loadTransactions({ page, filter, period, search }),
+    ]);
 
     setAccount(accountData.account);
-    setTransactions(statementData.transactions);
     setPixKeys(pixKeyData.pixKeys);
-    setPagination(statementData.pagination);
     setUser(userData.user);
     setNotifications(notificationData.notifications);
     setUnreadCount(notificationData.unreadCount);
@@ -402,7 +374,12 @@ const [passwordError, setPasswordError] = useState("");
     setPaginationError("");
 
     try {
-      await loadDashboard(page);
+      await loadTransactions({
+        page,
+        filter: transactionFilter,
+        period: periodFilter,
+        search: searchTransaction,
+      });
     } catch (err) {
       setPaginationError(
         err instanceof Error
