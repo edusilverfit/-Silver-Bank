@@ -3,6 +3,7 @@ import { apiRequest, buildApiUrl } from "../services/api";
 import { useVirtualCard } from "../hooks/useVirtualCard";
 import { useDashboardTransactions } from "../hooks/useDashboardTransactions";
 import { useDashboardNotifications } from "../hooks/useDashboardNotifications";
+import { useSecurityActivities } from "../hooks/useSecurityActivities";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -35,7 +36,6 @@ import type {
   DashboardPage,
   DashboardProps,
   PixKey,
-  SecurityActivity,
   User,
 } from "../types/dashboard";
 
@@ -71,9 +71,12 @@ function Dashboard({ onLogout }: DashboardProps) {
     handleToggleNotifications,
   } = useDashboardNotifications();
 
-  const [securityActivities, setSecurityActivities] = useState<SecurityActivity[]>([]);
-const [securityLoading, setSecurityLoading] = useState(false);
-const [securityError, setSecurityError] = useState("");
+  const {
+    securityActivities,
+    securityLoading,
+    securityError,
+    loadSecurityActivities,
+  } = useSecurityActivities();
 
   const [amount, setAmount] = useState("");
   const [operationLoading, setOperationLoading] = useState(false);
@@ -236,35 +239,6 @@ const [passwordError, setPasswordError] = useState("");
     setPixKeys(pixKeyData.pixKeys);
     setUser(userData.user);
   }
-
-  async function loadSecurityActivities() {
-  setSecurityError("");
-  setSecurityLoading(true);
-
-  try {
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão expirada. Faça login novamente.");
-    }
-
-    const result = await apiRequest(
-      "/security-activities",
-      {},
-      token
-    );
-
-    setSecurityActivities(result.activities);
-  } catch (err) {
-    setSecurityError(
-      err instanceof Error
-        ? err.message
-        : "Não foi possível carregar o histórico de segurança."
-    );
-  } finally {
-    setSecurityLoading(false);
-  }
-}
 
   async function handlePageChange(page: number) {
     setPaginationError("");
