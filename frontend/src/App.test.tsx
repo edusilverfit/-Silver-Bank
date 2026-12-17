@@ -80,6 +80,11 @@ describe("App navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sair" }));
 
     expect(localStorage.getItem("silver_token")).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: /o próximo passo da sua vida financeira/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Acessar conta" }));
     expect(screen.getByText("Acesse sua conta")).toBeInTheDocument();
   });
 
