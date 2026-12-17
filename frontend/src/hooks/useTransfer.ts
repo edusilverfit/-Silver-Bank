@@ -25,14 +25,14 @@ export function useTransfer(refreshDashboard: RefreshDashboard): UseTransferResu
     setTransferMessage("");
     setTransferError("");
 
-    if (!/^\\d{8}$/.test(transferAccount)) {
+    if (!/^\d{8}$/.test(transferAccount)) {
       setTransferError("Informe um número de conta válido com 8 dígitos.");
       return;
     }
 
     if (
       !transferAmount ||
-      !/^\\d+(\\.\\d{1,2})?$/.test(transferAmount) ||
+      !/^\d+(\.\d{1,2})?$/.test(transferAmount) ||
       Number(transferAmount) <= 0
     ) {
       setTransferError("Informe um valor válido. Exemplo: 50.00");
