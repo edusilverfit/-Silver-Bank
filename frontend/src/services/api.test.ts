@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { apiRequest, getApiBaseUrl } from "./api";
+import { apiRequest, buildApiUrl, getApiBaseUrl } from "./api";
 
 function makeResponse(body: unknown, status: number): Response {
   return {
@@ -26,6 +26,13 @@ describe("getApiBaseUrl", () => {
     expect(getApiBaseUrl(undefined, false)).toBe("http://localhost:3001/api");
   });
 });
+
+
+  test("builds endpoint URLs using the configured API base URL", () => {
+    expect(buildApiUrl("/accounts/statement/pdf")).toBe(
+      "http://localhost:3001/api/accounts/statement/pdf",
+    );
+  });
 
 describe("apiRequest", () => {
   beforeEach(() => {
