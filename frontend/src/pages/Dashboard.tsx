@@ -9,6 +9,7 @@ import { useChangePassword } from "../hooks/useChangePassword";
 import { usePixKeys } from "../hooks/usePixKeys";
 import { useTransfer } from "../hooks/useTransfer";
 import { usePixPayment } from "../hooks/usePixPayment";
+import { useAccountOperations } from "../hooks/useAccountOperations";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -94,10 +95,16 @@ function Dashboard({ onLogout }: DashboardProps) {
     loadSecurityActivities,
   } = useSecurityActivities();
 
-  const [amount, setAmount] = useState("");
-  const [operationLoading, setOperationLoading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [dashboardError, setDashboardError] = useState("");
+
+  const {
+    amount,
+    setAmount,
+    operationLoading,
+    message,
+    error: operationError,
+    handleOperation,
+  } = useAccountOperations(loadDashboard);
 
   const {
     transferAccount,
@@ -295,7 +302,7 @@ function Dashboard({ onLogout }: DashboardProps) {
         await loadDashboard();
         void loadVirtualCard();
       } catch (err) {
-        setError(
+        setDashboardError(
           err instanceof Error
             ? err.message
             : "Erro ao carregar os dados bancários."
@@ -311,60 +318,12 @@ function Dashboard({ onLogout }: DashboardProps) {
     initializeDashboard();
   }, []);
 
-  async function handleOperation(type: "deposit" | "withdraw") {
-    setMessage("");
-    setError("");
-
-    if (!amount || !/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-      setError("Informe um valor válido. Exemplo: 150.00");
-      return;
-    }
-
-    try {
-      setOperationLoading(true);
-
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão não encontrada. Faça login novamente.");
-      }
-
-      const result = await apiRequest(
-        `/accounts/${type}`,
-        {
-          method: "POST",
-          body: JSON.stringify({ amount }),
-        },
-        token
-      );
-
-      setMessage(
-        result.message ||
-          (type === "deposit"
-            ? "Depósito realizado com sucesso!"
-            : "Saque realizado com sucesso!")
-      );
-
-      setAmount("");
-
-      await loadDashboard();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível realizar a operação."
-      );
-    } finally {
-      setOperationLoading(false);
-    }
-  }
-
   if (loading) {
     return <div className="dashboard-loading">Carregando sua conta...</div>;
   }
 
-  if (error && !account) {
-    return <div className="dashboard-error">{error}</div>;
+  if (dashboardError && !account) {
+    return <div className="dashboard-error">{dashboardError}</div>;
   }
 
   if (!account) {
@@ -696,7 +655,7 @@ function Dashboard({ onLogout }: DashboardProps) {
 
           {message && <p className="operation-success">{message}</p>}
 
-          {error && <p className="operation-error">{error}</p>}
+          {operationError && <p className="operation-error">{operationError}</p>}
         </div>
       </section>
         </>
