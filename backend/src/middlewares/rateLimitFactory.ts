@@ -1,4 +1,4 @@
-import rateLimit, { type Options } from "express-rate-limit";
+import { rateLimit, type Options } from "express-rate-limit";
 
 type RateLimitConfig = Pick<Options, "windowMs" | "limit" | "message">;
 
