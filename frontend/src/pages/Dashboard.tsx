@@ -4,6 +4,7 @@ import { useVirtualCard } from "../hooks/useVirtualCard";
 import { useDashboardTransactions } from "../hooks/useDashboardTransactions";
 import { useDashboardNotifications } from "../hooks/useDashboardNotifications";
 import { useSecurityActivities } from "../hooks/useSecurityActivities";
+import { useProfile } from "../hooks/useProfile";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -110,11 +111,16 @@ function Dashboard({ onLogout }: DashboardProps) {
 
   const [paginationError, setPaginationError] = useState("");
 
-  const [profileName, setProfileName] = useState("");
-const [profileEmail, setProfileEmail] = useState("");
-const [profileLoading, setProfileLoading] = useState(false);
-const [profileMessage, setProfileMessage] = useState("");
-const [profileError, setProfileError] = useState("");
+  const {
+    profileName,
+    setProfileName,
+    profileEmail,
+    setProfileEmail,
+    profileLoading,
+    profileMessage,
+    profileError,
+    handleUpdateProfile,
+  } = useProfile(user, setUser);
 
 const [currentPassword, setCurrentPassword] = useState("");
 const [newPassword, setNewPassword] = useState("");
@@ -281,57 +287,7 @@ const [passwordError, setPasswordError] = useState("");
     initializeDashboard();
   }, []);
 
-  useEffect(() => {
-  if (user) {
-    setProfileName(user.name);
-    setProfileEmail(user.email);
-  }
-}, [user]);
-
-async function handleUpdateProfile() {
-  setProfileMessage("");
-  setProfileError("");
-
-  if (!profileName.trim() || !profileEmail.trim()) {
-    setProfileError("Preencha todos os campos.");
-    return;
-  }
-
-  try {
-    setProfileLoading(true);
-
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão expirada. Faça login novamente.");
-    }
-
-    const result = await apiRequest(
-      "/auth/profile",
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          name: profileName,
-          email: profileEmail,
-        }),
-      },
-      token
-    );
-
-    setUser(result.user);
-    setProfileMessage(result.message || "Perfil atualizado com sucesso!");
-  } catch (error) {
-    setProfileError(
-      error instanceof Error
-        ? error.message
-        : "Erro ao atualizar perfil."
-    );
-  } finally {
-    setProfileLoading(false);
-  }
-}
-
-async function handleChangePassword() {
+  async function handleChangePassword() {
   setPasswordMessage("");
   setPasswordError("");
 
