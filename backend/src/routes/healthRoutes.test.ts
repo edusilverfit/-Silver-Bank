@@ -1,14 +1,16 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { prisma } from "../prisma.js";
-import healthRoutes from "./healthRoutes.js";
 
-jest.mock("../prisma.js", () => ({
-  prisma: {
-    $queryRaw: jest.fn(),
-  },
+const prismaMock = {
+  $queryRaw: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+};
+
+jest.doMock("../prisma.js", () => ({
+  prisma: prismaMock,
 }));
+
+const healthRoutes = require("./healthRoutes.js").default as typeof import("./healthRoutes.js").default;
 
 describe("health routes", () => {
   const app = express();
@@ -31,11 +33,11 @@ describe("health routes", () => {
   });
 
   test("retorna ready quando o banco de dados responde", async () => {
-    jest.mocked(prisma.$queryRaw).mockResolvedValue([{ result: 1 }] as never);
+    prismaMock.$queryRaw.mockResolvedValue([{ result: 1 }]);
 
     const response = await request(app).get("/ready");
 
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
       success: true,
@@ -48,9 +50,9 @@ describe("health routes", () => {
   });
 
   test("retorna 503 sem expor detalhes quando o banco está indisponível", async () => {
-    jest
-      .mocked(prisma.$queryRaw)
-      .mockRejectedValue(new Error("database credentials must remain private"));
+    prismaMock.$queryRaw.mockRejectedValue(
+      new Error("database credentials must remain private"),
+    );
 
     const response = await request(app).get("/ready");
 
