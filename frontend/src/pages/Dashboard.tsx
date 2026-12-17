@@ -225,7 +225,7 @@ const [passwordError, setPasswordError] = useState("");
       throw new Error("Sessão não encontrada. Faça login novamente.");
     }
 
-    const [accountData, pixKeyData, userData, notificationData] = await Promise.all([
+    const [accountData, pixKeyData, userData] = await Promise.all([
       apiRequest("/accounts", {}, token),
       apiRequest("/accounts/pix-keys", {}, token),
       apiRequest("/auth/me", {}, token),
