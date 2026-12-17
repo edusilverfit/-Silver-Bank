@@ -15,6 +15,7 @@ import DashboardHeader from "../components/DashboardHeader";
 import DashboardSidebar from "../components/DashboardSidebar";
 import SecurityActivityPanel from "../components/SecurityActivityPanel";
 import OperationsPanel from "../components/OperationsPanel";
+import TransferPanel from "../components/TransferPanel";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -520,58 +521,16 @@ function Dashboard({ onLogout }: DashboardProps) {
       )}
 
       {activePage === "transfers" && (
-        <>
-          <section className="transfer-section" id="transfer">
-  <h2>Transferência bancária</h2>
-
-  <div className="transfer-card">
-    <label htmlFor="transferAccount">
-      Número da conta de destino
-    </label>
-
-    <input
-      id="transferAccount"
-      type="text"
-      maxLength={8}
-      placeholder="Ex: 12345678"
-      value={transferAccount}
-      onChange={(event) =>
-        setTransferAccount(event.target.value.replace(/\D/g, ""))
-      }
-    />
-
-    <label htmlFor="transferAmount">
-      Valor da transferência
-    </label>
-
-    <input
-      id="transferAmount"
-      type="number"
-      min="0.01"
-      step="0.01"
-      placeholder="Ex: 50.00"
-      value={transferAmount}
-      onChange={(event) => setTransferAmount(event.target.value)}
-    />
-
-    <button
-      type="button"
-      disabled={transferLoading}
-      onClick={handleTransfer}
-    >
-      {transferLoading ? "Transferindo..." : "Confirmar transferência"}
-    </button>
-
-    {transferMessage && (
-      <p className="transfer-success">{transferMessage}</p>
-    )}
-
-    {transferError && (
-      <p className="transfer-error">{transferError}</p>
-    )}
-  </div>
-</section>
-        </>
+        <TransferPanel
+          account={transferAccount}
+          amount={transferAmount}
+          loading={transferLoading}
+          message={transferMessage}
+          error={transferError}
+          onAccountChange={(value) => setTransferAccount(value.replace(/\D/g, ""))}
+          onAmountChange={setTransferAmount}
+          onTransfer={handleTransfer}
+        />
       )}
 
       {activePage === "pix" && (
