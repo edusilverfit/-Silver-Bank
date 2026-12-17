@@ -5,6 +5,7 @@ import { useDashboardTransactions } from "../hooks/useDashboardTransactions";
 import { useDashboardNotifications } from "../hooks/useDashboardNotifications";
 import { useSecurityActivities } from "../hooks/useSecurityActivities";
 import { useProfile } from "../hooks/useProfile";
+import { useChangePassword } from "../hooks/useChangePassword";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -122,13 +123,18 @@ function Dashboard({ onLogout }: DashboardProps) {
     handleUpdateProfile,
   } = useProfile(user, setUser);
 
-const [currentPassword, setCurrentPassword] = useState("");
-const [newPassword, setNewPassword] = useState("");
-const [confirmPassword, setConfirmPassword] = useState("");
-
-const [passwordLoading, setPasswordLoading] = useState(false);
-const [passwordMessage, setPasswordMessage] = useState("");
-const [passwordError, setPasswordError] = useState("");
+  const {
+    currentPassword,
+    setCurrentPassword,
+    newPassword,
+    setNewPassword,
+    confirmPassword,
+    setConfirmPassword,
+    passwordLoading,
+    passwordMessage,
+    passwordError,
+    handleChangePassword,
+  } = useChangePassword();
 
   async function handleExportStatement() {
     try {
@@ -286,61 +292,6 @@ const [passwordError, setPasswordError] = useState("");
 
     initializeDashboard();
   }, []);
-
-  async function handleChangePassword() {
-  setPasswordMessage("");
-  setPasswordError("");
-
-  if (!currentPassword || !newPassword || !confirmPassword) {
-    setPasswordError("Preencha todos os campos de senha.");
-    return;
-  }
-
-  if (newPassword.length < 8) {
-    setPasswordError("A nova senha precisa ter pelo menos 8 caracteres.");
-    return;
-  }
-
-  if (newPassword !== confirmPassword) {
-    setPasswordError("A confirmação da nova senha não corresponde.");
-    return;
-  }
-
-  try {
-    setPasswordLoading(true);
-
-    const token = localStorage.getItem("silver_token");
-
-    if (!token) {
-      throw new Error("Sessão expirada. Faça login novamente.");
-    }
-
-    const result = await apiRequest(
-      "/auth/change-password",
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-        }),
-      },
-      token
-    );
-
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setPasswordMessage(result.message || "Senha alterada com sucesso!");
-  } catch (error) {
-    setPasswordError(
-      error instanceof Error
-        ? error.message
-        : "Erro ao alterar a senha."
-    );
-  } finally {
-    setPasswordLoading(false);
-  }
-}
 
   async function handleTransfer() {
     setTransferMessage("");
