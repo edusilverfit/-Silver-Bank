@@ -38,7 +38,6 @@ import type {
   Account,
   DashboardPage,
   DashboardProps,
-  PixKey,
   User,
 } from "../types/dashboard";
 
