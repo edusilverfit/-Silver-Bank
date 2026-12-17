@@ -17,6 +17,7 @@ import SecurityActivityPanel from "../components/SecurityActivityPanel";
 import OperationsPanel from "../components/OperationsPanel";
 import TransferPanel from "../components/TransferPanel";
 import PixPanel from "../components/PixPanel";
+import ProfilePanel from "../components/ProfilePanel";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -795,110 +796,26 @@ function Dashboard({ onLogout }: DashboardProps) {
       )}
 
       {activePage === "profile" && (
-        <>
-          <section className="profile-section" id="profile">
-  <div className="section-header">
-    <h2>Meu Perfil</h2>
-    <p>Gerencie suas informações pessoais.</p>
-  </div>
-
-  <div className="profile-card">
-    <div className="profile-field">
-      <label htmlFor="profile-name">Nome completo</label>
-
-      <input
-        id="profile-name"
-        type="text"
-        value={profileName}
-        onChange={(event) => setProfileName(event.target.value)}
-        placeholder="Digite seu nome"
-      />
-    </div>
-
-    <div className="profile-field">
-      <label htmlFor="profile-email">E-mail</label>
-
-      <input
-        id="profile-email"
-        type="email"
-        value={profileEmail}
-        onChange={(event) => setProfileEmail(event.target.value)}
-        placeholder="Digite seu e-mail"
-      />
-    </div>
-
-    <button
-      className="profile-save-button"
-      onClick={handleUpdateProfile}
-      disabled={profileLoading}
-    >
-      {profileLoading ? "Salvando..." : "Salvar alterações"}
-    </button>
-
-    {profileMessage && (
-      <p className="operation-success">{profileMessage}</p>
-    )}
-
-    {profileError && (
-      <p className="operation-error">{profileError}</p>
-    )}
-  </div>
-
-  <div className="profile-card">
-    <h3>Alterar senha</h3>
-
-    <div className="profile-field">
-      <label htmlFor="current-password">Senha atual</label>
-      <input
-        id="current-password"
-        type="password"
-        autoComplete="current-password"
-        value={currentPassword}
-        onChange={(event) => setCurrentPassword(event.target.value)}
-      />
-    </div>
-
-    <div className="profile-field">
-      <label htmlFor="new-password">Nova senha</label>
-      <input
-        id="new-password"
-        type="password"
-        autoComplete="new-password"
-        value={newPassword}
-        onChange={(event) => setNewPassword(event.target.value)}
-      />
-    </div>
-
-    <div className="profile-field">
-      <label htmlFor="confirm-password">Confirmar nova senha</label>
-      <input
-        id="confirm-password"
-        type="password"
-        autoComplete="new-password"
-        value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
-      />
-    </div>
-
-    <button
-      type="button"
-      className="profile-save-button"
-      onClick={handleChangePassword}
-      disabled={passwordLoading}
-    >
-      {passwordLoading ? "Alterando..." : "Alterar senha"}
-    </button>
-
-    {passwordMessage && (
-      <p className="operation-success">{passwordMessage}</p>
-    )}
-
-    {passwordError && (
-      <p className="operation-error">{passwordError}</p>
-    )}
-  </div>
-</section>
-        </>
+        <ProfilePanel
+          profileName={profileName}
+          profileEmail={profileEmail}
+          profileLoading={profileLoading}
+          profileMessage={profileMessage}
+          profileError={profileError}
+          onProfileNameChange={setProfileName}
+          onProfileEmailChange={setProfileEmail}
+          onUpdateProfile={handleUpdateProfile}
+          currentPassword={currentPassword}
+          newPassword={newPassword}
+          confirmPassword={confirmPassword}
+          passwordLoading={passwordLoading}
+          passwordMessage={passwordMessage}
+          passwordError={passwordError}
+          onCurrentPasswordChange={setCurrentPassword}
+          onNewPasswordChange={setNewPassword}
+          onConfirmPasswordChange={setConfirmPassword}
+          onChangePassword={handleChangePassword}
+        />
       )}
 
       {activePage === "security" && (
