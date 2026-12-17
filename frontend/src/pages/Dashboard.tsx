@@ -7,6 +7,7 @@ import { useSecurityActivities } from "../hooks/useSecurityActivities";
 import { useProfile } from "../hooks/useProfile";
 import { useChangePassword } from "../hooks/useChangePassword";
 import { usePixKeys } from "../hooks/usePixKeys";
+import { useTransfer } from "../hooks/useTransfer";
 import BankCard from "../components/bankcard";
 import {
   filterTransactionsByPeriod,
@@ -97,11 +98,16 @@ function Dashboard({ onLogout }: DashboardProps) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [transferAccount, setTransferAccount] = useState("");
-  const [transferAmount, setTransferAmount] = useState("");
-  const [transferLoading, setTransferLoading] = useState(false);
-  const [transferMessage, setTransferMessage] = useState("");
-  const [transferError, setTransferError] = useState("");
+  const {
+    transferAccount,
+    setTransferAccount,
+    transferAmount,
+    setTransferAmount,
+    transferLoading,
+    transferMessage,
+    transferError,
+    handleTransfer,
+  } = useTransfer(loadDashboard);
 
   const [transactionFilter, setTransactionFilter] =
   useState<TransactionFilter>("ALL");
@@ -298,64 +304,6 @@ function Dashboard({ onLogout }: DashboardProps) {
 
     initializeDashboard();
   }, []);
-
-  async function handleTransfer() {
-    setTransferMessage("");
-    setTransferError("");
-
-    if (!/^\d{8}$/.test(transferAccount)) {
-      setTransferError("Informe um número de conta válido com 8 dígitos.");
-      return;
-    }
-
-    if (
-      !transferAmount ||
-      !/^\d+(\.\d{1,2})?$/.test(transferAmount) ||
-      Number(transferAmount) <= 0
-    ) {
-      setTransferError("Informe um valor válido. Exemplo: 50.00");
-      return;
-    }
-
-    try {
-      setTransferLoading(true);
-
-      const token = localStorage.getItem("silver_token");
-
-      if (!token) {
-        throw new Error("Sessão não encontrada. Faça login novamente.");
-      }
-
-      const result = await apiRequest(
-        "/accounts/transfer",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            destinationAccount: transferAccount,
-            amount: transferAmount,
-          }),
-        },
-        token
-      );
-
-      setTransferMessage(
-        result.message || "Transferência realizada com sucesso!"
-      );
-
-      setTransferAccount("");
-      setTransferAmount("");
-
-      await loadDashboard();
-    } catch (err) {
-      setTransferError(
-        err instanceof Error
-          ? err.message
-          : "Não foi possível realizar a transferência."
-      );
-    } finally {
-      setTransferLoading(false);
-    }
-  }
 
   async function handlePix() {
   setPixMessage("");
