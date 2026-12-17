@@ -17,6 +17,11 @@ import { getAllowedOrigins, isAllowedOrigin } from "./config/cors.js";
 
 const app = express();
 
+// Railway terminates the public connection at its proxy and forwards the
+// original client address in X-Forwarded-For. Trust the single proxy hop
+// so rate limiters use the real client IP instead of rejecting the header.
+app.set("trust proxy", 1);
+
 const allowedOrigins = getAllowedOrigins();
 
 app.use(requestLogger);
