@@ -13,6 +13,7 @@ import { useAccountOperations } from "../hooks/useAccountOperations";
 import BankCard from "../components/bankcard";
 import DashboardHeader from "../components/DashboardHeader";
 import DashboardSidebar from "../components/DashboardSidebar";
+import SecurityActivityPanel from "../components/SecurityActivityPanel";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -1079,77 +1080,11 @@ function Dashboard({ onLogout }: DashboardProps) {
       )}
 
       {activePage === "security" && (
-        <>
-          <section className="security-section" id="security">
-  <div className="section-header">
-    <h2>Central de Segurança</h2>
-    <p>Acompanhe as atividades e os eventos de segurança da sua conta.</p>
-  </div>
-
-  <div className="security-card">
-    <div className="security-card-header">
-      <div>
-        <h3>Histórico de atividades</h3>
-        <p>Confira os últimos eventos relacionados à proteção da sua conta.</p>
-      </div>
-
-      <span className="security-status">Conta monitorada</span>
-    </div>
-
-    {securityLoading && (
-      <p className="security-feedback">
-        Carregando atividades de segurança...
-      </p>
-    )}
-
-    {securityError && (
-      <p className="operation-error">{securityError}</p>
-    )}
-
-    {!securityLoading &&
-      !securityError &&
-      securityActivities.length === 0 && (
-        <div className="security-empty">
-          <h3>Nenhuma atividade registrada</h3>
-          <p>
-            As atividades de segurança da sua conta aparecerão aqui.
-          </p>
-        </div>
-      )}
-
-    {!securityLoading && securityActivities.length > 0 && (
-      <div className="security-activity-list">
-        {securityActivities.map((activity) => (
-          <article className="security-activity-item" key={activity.id}>
-            <div className="security-activity-icon">
-              {activity.type === "LOGIN"
-                ? "✓"
-                : activity.type === "FAILED_LOGIN"
-                ? "!"
-                : activity.type === "PASSWORD_CHANGED" ||
-                  activity.type === "PASSWORD_RESET_COMPLETED"
-                ? "🔒"
-                : "•"}
-            </div>
-
-            <div className="security-activity-info">
-              <h4>
-                {activity.type.replaceAll("_", " ")}
-              </h4>
-
-              <p>{activity.description}</p>
-
-              <span>
-                {new Date(activity.createdAt).toLocaleString("pt-BR")}
-              </span>
-            </div>
-          </article>
-        ))}
-      </div>
-    )}
-  </div>
-</section>
-        </>
+        <SecurityActivityPanel
+          activities={securityActivities}
+          loading={securityLoading}
+          error={securityError}
+        />
       )}
 
       {activePage === "about" && (
