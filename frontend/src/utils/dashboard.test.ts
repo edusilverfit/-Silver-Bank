@@ -110,8 +110,8 @@ describe("transaction filters", () => {
     expect(filterTransactionsByPeriod(transactions, "TODAY", referenceDate).map(({ id }) => id)).toEqual(["1"]);
   });
 
-  it("filters transactions from the last seven days", () => {
-    expect(filterTransactionsByPeriod(transactions, "7_DAYS", referenceDate).map(({ id }) => id)).toEqual(["1"]);
+  it("includes transactions within the previous seven days", () => {
+    expect(filterTransactionsByPeriod(transactions, "7_DAYS", referenceDate).map(({ id }) => id)).toEqual(["1", "2"]);
   });
 
   it("returns all transactions when period is ALL", () => {
