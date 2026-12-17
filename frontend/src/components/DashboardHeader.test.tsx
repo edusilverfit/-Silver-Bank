@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import DashboardHeader from "./DashboardHeader";
@@ -19,7 +20,7 @@ const notification: Notification = {
   createdAt: "2026-12-15T10:00:00.000Z",
 };
 
-function renderHeader(overrides: Partial<React.ComponentProps<typeof DashboardHeader>> = {}) {
+function renderHeader(overrides: Partial<ComponentProps<typeof DashboardHeader>> = {}) {
   const props = {
     user,
     notifications: [notification],
