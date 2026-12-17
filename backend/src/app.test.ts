@@ -27,6 +27,17 @@ jest.doMock("express-rate-limit", () => ({
 const app = require("./app.js").default as express.Express;
 
 describe("Express application", () => {
+  test("aplica cabeçalhos HTTP de segurança", async () => {
+    const response = await request(app).get("/api/health");
+
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("DENY");
+    expect(response.headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(response.headers["permissions-policy"]).toBe(
+      "camera=(), microphone=(), geolocation=()",
+    );
+  });
+
   test("confia em um proxy reverso para identificar o IP real do cliente", () => {
     expect(app.get("trust proxy")).toBe(1);
   });

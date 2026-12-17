@@ -14,6 +14,7 @@ import authRateLimit from "./middlewares/authRateLimit.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { getAllowedOrigins, isAllowedOrigin } from "./config/cors.js";
+import { securityHeaders } from "./middlewares/securityHeaders.js";
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.set("trust proxy", 1);
 
 const allowedOrigins = getAllowedOrigins();
 
+app.use(securityHeaders);
 app.use(requestLogger);
 
 app.use(
