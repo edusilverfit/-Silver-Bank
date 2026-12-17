@@ -12,6 +12,7 @@ import { usePixPayment } from "../hooks/usePixPayment";
 import { useAccountOperations } from "../hooks/useAccountOperations";
 import BankCard from "../components/bankcard";
 import DashboardHeader from "../components/DashboardHeader";
+import DashboardSidebar from "../components/DashboardSidebar";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -334,50 +335,12 @@ function Dashboard({ onLogout }: DashboardProps) {
   return (
   <div className="dashboard-layout">
 
-    <aside className="sidebar">
-
-  <div className="sidebar-brand">
-    <div className="sidebar-logo">S</div>
-    <h2>SILVER BANK</h2>
-  </div>
-
-  <nav className="sidebar-nav" aria-label="Navegação principal">
-    {([
-      ["overview", "Visão Geral"],
-      ["operations", "Operações"],
-      ["transfers", "Transferências"],
-      ["pix", "Pix e Chaves"],
-      ["statement", "Extrato"],
-      ["profile", "Meu Perfil"],
-      ["security", "Segurança"],
-      ["about", "Sobre o SilverBank"],
-    ] as const).map(([page, label]) => (
-      <button
-        key={page}
-        type="button"
-        className={activePage === page ? "active" : ""}
-        aria-current={activePage === page ? "page" : undefined}
-        onClick={() => setActivePage(page)}
-      >
-        {label}
-      </button>
-    ))}
-  </nav>
-
-  <div className="sidebar-footer">
-    <span>{user?.name || "Usuário"}</span>
-    <p>Silver Bank © 2026</p>
-
-    <button
-      type="button"
-      className="logout-button"
-      onClick={onLogout}
-    >
-      Sair da conta
-    </button>
-  </div>
-
-</aside>
+    <DashboardSidebar
+      activePage={activePage}
+      user={user}
+      onPageChange={setActivePage}
+      onLogout={onLogout}
+    />
 
     <main className="dashboard-container">
       <DashboardHeader
