@@ -9,6 +9,7 @@ import {
   getPeriodStartDate,
   isPeriodFilter,
   isTransactionFilter,
+  searchTransactions,
 } from "./dashboard";
 
 describe("dashboard utilities", () => {
@@ -117,6 +118,34 @@ describe("transaction filters", () => {
 
   it("returns all transactions when period is ALL", () => {
     expect(filterTransactionsByPeriod(transactions, "ALL", referenceDate)).toBe(transactions);
+  });
+});
+
+describe("searchTransactions", () => {
+  const transactions = [
+    { id: "1", type: "PIX", description: "Pagamento de conta" },
+    { id: "2", type: "DEPOSIT", description: "Salário mensal" },
+    { id: "3", type: "TRANSFER", description: null },
+  ] as Transaction[];
+
+  it("searches descriptions without case sensitivity", () => {
+    expect(searchTransactions(transactions, "SALÁRIO").map(({ id }) => id)).toEqual(["2"]);
+  });
+
+  it("searches translated transaction types", () => {
+    expect(searchTransactions(transactions, "depósito").map(({ id }) => id)).toEqual(["2"]);
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(searchTransactions(transactions, "  pagamento  ").map(({ id }) => id)).toEqual(["1"]);
+  });
+
+  it("returns the original list for an empty query", () => {
+    expect(searchTransactions(transactions, "   ")).toBe(transactions);
+  });
+
+  it("handles transactions without descriptions", () => {
+    expect(searchTransactions(transactions, "transferência").map(({ id }) => id)).toEqual(["3"]);
   });
 });
 
