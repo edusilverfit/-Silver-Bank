@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { apiRequest, buildApiUrl } from "../services/api";
 import BankCard from "../components/bankcard";
 import {
+  filterTransactionsByPeriod,
+  filterTransactionsByType,
   formatCurrency,
   formatTransactionType,
   getPeriodStartDate,
@@ -165,42 +167,20 @@ const [passwordError, setPasswordError] = useState("");
     }
   }
 
-  const filteredTransactions = useMemo(() => {
-    if (transactionFilter === "ALL") {
-      return transactions;
-    }
+  const filteredTransactions = useMemo(
+    () => filterTransactionsByType(transactions, transactionFilter),
+    [transactions, transactionFilter],
+  );
 
-    return transactions.filter(
-      (transaction) => transaction.type === transactionFilter
-    );
-  }, [transactions, transactionFilter]);
-
-  const periodFilteredTransactions = useMemo(() => {
-  const now = periodReferenceDate;
-
-  return filteredTransactions.filter((transaction) => {
-    const transactionDate = new Date(transaction.createdAt);
-
-    if (periodFilter === "ALL") {
-      return true;
-    }
-
-    if (periodFilter === "TODAY") {
-      return (
-        transactionDate.getDate() === now.getDate() &&
-        transactionDate.getMonth() === now.getMonth() &&
-        transactionDate.getFullYear() === now.getFullYear()
-      );
-    }
-
-    const days = periodFilter === "7_DAYS" ? 7 : 30;
-
-    const startDate = new Date(now);
-    startDate.setDate(now.getDate() - days);
-
-    return transactionDate >= startDate;
-  });
-}, [filteredTransactions, periodFilter, periodReferenceDate]);
+  const periodFilteredTransactions = useMemo(
+    () =>
+      filterTransactionsByPeriod(
+        filteredTransactions,
+        periodFilter,
+        periodReferenceDate,
+      ),
+    [filteredTransactions, periodFilter, periodReferenceDate],
+  );
 
     const searchedTransactions = useMemo(() => {
       const search = searchTransaction.trim().toLowerCase();
