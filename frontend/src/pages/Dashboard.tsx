@@ -16,6 +16,7 @@ import DashboardSidebar from "../components/DashboardSidebar";
 import SecurityActivityPanel from "../components/SecurityActivityPanel";
 import OperationsPanel from "../components/OperationsPanel";
 import TransferPanel from "../components/TransferPanel";
+import PixPanel from "../components/PixPanel";
 import {
   filterTransactionsByPeriod,
   filterTransactionsByType,
@@ -534,131 +535,26 @@ function Dashboard({ onLogout }: DashboardProps) {
       )}
 
       {activePage === "pix" && (
-        <>
-          <section className="pix-section">
-  <h2>Enviar Pix</h2>
-
-  <div className="pix-card">
-
-    <label htmlFor="pixKey">
-      Chave Pix do destinatário
-    </label>
-
-    <input
-      id="pixKey"
-      type="text"
-      placeholder="Digite a chave Pix"
-      value={pixKey}
-      onChange={(event) => setPixKey(event.target.value)}
-    />
-
-    <label htmlFor="pixAmount">
-      Valor do Pix
-    </label>
-
-    <input
-      id="pixAmount"
-      type="number"
-      min="0.01"
-      step="0.01"
-      placeholder="Ex: 30.00"
-      value={pixAmount}
-      onChange={(event) => setPixAmount(event.target.value)}
-    />
-
-    <button
-      type="button"
-      disabled={pixLoading}
-      onClick={handlePix}
-    >
-      {pixLoading ? "Enviando Pix..." : "Enviar Pix"}
-    </button>
-
-    {pixMessage && (
-      <p className="pix-success">{pixMessage}</p>
-    )}
-
-    {pixError && (
-      <p className="pix-error">{pixError}</p>
-    )}
-
-  </div>
-</section>
-
-    <section className="pix-keys-section" id="pix-keys">
-  <h2>Minhas chaves Pix</h2>
-
-  <div className="pix-keys-card">
-    <h3>Cadastrar nova chave</h3>
-
-    <label htmlFor="pixKeyType">Tipo da chave</label>
-
-    <select
-      id="pixKeyType"
-      value={pixKeyType}
-      onChange={(event) => setPixKeyType(event.target.value)}
-    >
-      <option value="EMAIL">E-mail</option>
-      <option value="CPF">CPF</option>
-      <option value="PHONE">Telefone</option>
-    </select>
-
-    <label htmlFor="newPixKey">Chave Pix</label>
-
-    <input
-      id="newPixKey"
-      type="text"
-      placeholder="Digite sua chave Pix"
-      value={newPixKey}
-      onChange={(event) => setNewPixKey(event.target.value)}
-    />
-
-    <button
-      type="button"
-      disabled={pixKeyLoading}
-      onClick={handleCreatePixKey}
-    >
-      {pixKeyLoading ? "Processando..." : "Cadastrar chave"}
-    </button>
-
-    {pixKeyMessage && (
-      <p className="pix-key-success">{pixKeyMessage}</p>
-    )}
-
-    {pixKeyError && (
-      <p className="pix-key-error">{pixKeyError}</p>
-    )}
-  </div>
-
-  <div className="registered-keys">
-    <h3>Chaves cadastradas</h3>
-
-    {pixKeys.length === 0 ? (
-      <p className="empty-statement">
-        Você ainda não possui chaves Pix cadastradas.
-      </p>
-    ) : (
-      pixKeys.map((pixKey) => (
-        <article className="pix-key-item" key={pixKey.id}>
-          <div>
-            <strong>{pixKey.type}</strong>
-            <p>{pixKey.key}</p>
-          </div>
-
-          <button
-            type="button"
-            disabled={pixKeyLoading}
-            onClick={() => handleDeletePixKey(pixKey.id)}
-          >
-            Excluir
-          </button>
-        </article>
-      ))
-    )}
-  </div>
-  
-  </section>
-        </>
+        <PixPanel
+          pixKey={pixKey}
+          pixAmount={pixAmount}
+          pixLoading={pixLoading}
+          pixMessage={pixMessage}
+          pixError={pixError}
+          onPixKeyChange={setPixKey}
+          onPixAmountChange={setPixAmount}
+          onPix={handlePix}
+          pixKeys={pixKeys}
+          newPixKey={newPixKey}
+          pixKeyType={pixKeyType}
+          pixKeyLoading={pixKeyLoading}
+          pixKeyMessage={pixKeyMessage}
+          pixKeyError={pixKeyError}
+          onNewPixKeyChange={setNewPixKey}
+          onPixKeyTypeChange={setPixKeyType}
+          onCreatePixKey={handleCreatePixKey}
+          onDeletePixKey={handleDeletePixKey}
+        />
       )}
 
       {activePage === "statement" && (
