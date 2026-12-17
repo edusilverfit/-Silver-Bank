@@ -56,8 +56,8 @@ function LandingPage({ onLogin, onRegister }: LandingPageProps) {
     <main className="public-site">
       <header className="public-header">
         <a className="public-brand" href="#inicio" aria-label="SilverBank, início">
-          <span className="public-brand-mark">S</span>
-          <span>silver<span className="public-brand-light">bank</span></span>
+          <span className="public-brand-mark" aria-hidden="true">S</span>
+          <span className="public-brand-name">SILVER BANK</span>
         </a>
 
         <nav className="public-navigation" aria-label="Navegação principal">
@@ -189,7 +189,7 @@ function LandingPage({ onLogin, onRegister }: LandingPageProps) {
       </section>
 
       <section className="public-security" id="seguranca">
-        <div className="public-security-symbol">S</div>
+        <div className="public-security-symbol" aria-hidden="true">S</div>
         <div>
           <span className="public-eyebrow">CONFIANÇA EM CADA MOVIMENTO</span>
           <h2>Você no controle. <em>Sempre.</em></h2>
@@ -203,8 +203,8 @@ function LandingPage({ onLogin, onRegister }: LandingPageProps) {
 
       <footer className="public-footer">
         <a className="public-brand" href="#inicio">
-          <span className="public-brand-mark">S</span>
-          <span>silver<span className="public-brand-light">bank</span></span>
+          <span className="public-brand-mark" aria-hidden="true">S</span>
+          <span className="public-brand-name">SILVER BANK</span>
         </a>
         <span>© 2026 SilverBank. Uma experiência bancária digital.</span>
         <button type="button" onClick={onLogin}>Acessar minha conta</button>
