@@ -23,80 +23,20 @@ import {
   YAxis,
 } from "recharts";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  createdAt: string;
-}
-
-interface Account {
-  id: string;
-  accountNumber: string;
-  balance: string;
-  createdAt: string;
-}
-
-interface Transaction {
-  id: string;
-  type: string;
-  status: string;
-  amount: string;
-  description: string | null;
-  createdAt: string;
-  fromAccountId: string | null;
-  toAccountId: string | null;
-}
-
-interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-interface PixKey {
-  id: string;
-  type: string;
-  key: string;
-  createdAt: string;
-}
-
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  type: string;
-  readAt: string | null;
-  createdAt: string;
-}
-
-interface VirtualCard {
-  id: string;
-  lastFour: string;
-  holderName: string;
-  expiryMonth: number;
-  expiryYear: number;
-  status: "ACTIVE" | "BLOCKED";
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface SecurityActivity {
-  id: string;
-  type: string;
-  description: string;
-  createdAt: string;
-  userId: string;
-}
-
-interface DashboardProps {
-  onLogout: () => void;
-}
+import type {
+  Account,
+  DashboardPage,
+  DashboardProps,
+  Notification,
+  Pagination,
+  PixKey,
+  SecurityActivity,
+  Transaction,
+  User,
+  VirtualCard,
+} from "../types/dashboard";
 
 function Dashboard({ onLogout }: DashboardProps) {
-  type DashboardPage = "overview" | "operations" | "transfers" | "pix" | "statement" | "profile" | "security" | "about";
-
   const [activePage, setActivePage] = useState<DashboardPage>("overview");
   const [account, setAccount] = useState<Account | null>(null);
   const [user, setUser] = useState<User | null>(null);
