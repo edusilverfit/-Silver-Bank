@@ -32,7 +32,7 @@ export function usePixPayment(refreshDashboard: RefreshDashboard): UsePixPayment
 
     if (
       !pixAmount ||
-      !/^\\d+(\\.\\d{1,2})?$/.test(pixAmount) ||
+      !/^\d+(\.\d{1,2})?$/.test(pixAmount) ||
       Number(pixAmount) <= 0
     ) {
       setPixError("Informe um valor válido. Exemplo: 30.00");
