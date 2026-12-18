@@ -1,19 +1,50 @@
 # SilverBank
 
-Plataforma bancária digital fictícia desenvolvida como projeto **Full Stack** para demonstrar construção de interfaces, APIs REST, persistência de dados, autenticação, segurança e integridade de operações financeiras.
+<p align="center">
+  <strong>Uma experiência bancária digital Full Stack, construída com React, TypeScript e Node.js.</strong>
+</p>
 
-O SilverBank reúne uma experiência bancária com identidade visual em preto e dourado, página inicial pública, dashboard financeiro e funcionalidades de movimentação entre contas.
+<p align="center">
+  <a href="https://github.com/edusilverfit/-Silver-Bank/actions/workflows/ci.yml"><img src="https://github.com/edusilverfit/-Silver-Bank/actions/workflows/ci.yml/badge.svg?branch=main" alt="Silver Bank CI"></a>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white" alt="Prisma 7">
+  <img src="https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel" alt="Vercel">
+  <img src="https://img.shields.io/badge/API-Railway-0B0D0E?logo=railway" alt="Railway">
+</p>
+
+O **SilverBank** é uma plataforma bancária fictícia desenvolvida como projeto **Full Stack** para demonstrar construção de interfaces, APIs REST, persistência de dados, autenticação, segurança e integridade de operações financeiras.
+
+A aplicação combina identidade visual em preto e dourado, landing page pública, dashboard financeiro e funcionalidades de movimentação entre contas.
 
 > [!WARNING]
-> **Projeto demonstrativo e educacional.** Não é uma instituição financeira real. Saldos, contas, cartões, transferências e demais operações são simulados; não utilize dados pessoais, credenciais reais ou informações financeiras sensíveis.
+> **Projeto demonstrativo e educacional.** Não é uma instituição financeira real. Saldos, contas, cartões, transferências e demais operações são simulados. Não utilize dados pessoais, credenciais reais ou informações financeiras sensíveis.
 
 ## Demonstração
 
+<p align="center">
+  <a href="https://frontend-howlsakh9-eduardo-akere.vercel.app/">
+    <strong>🌐 Abrir SilverBank — ambiente de produção</strong>
+  </a>
+  <br>
+  <sub>Deploy Vercel validado como READY na branch main.</sub>
+</p>
+
 Assista à apresentação do projeto, com narração e demonstração da interface:
 
-[**▶ Assistir à apresentação completa do SilverBank**](docs/SilverBank_Apresentacao_Com_Narracao.mp4)
+[**▶ Assistir à apresentação completa do SilverBank**](docs/SilverBank_Apresentacao_Completa_Com_Narracao.mp4)
 
-O vídeo também está disponível diretamente no repositório em `docs/`.
+O vídeo está versionado em `docs/` e demonstra os principais fluxos da interface.
+
+## Interface
+
+A interface publicada pode ser acessada pelo link de demonstração acima. A apresentação em vídeo também documenta a landing page e os fluxos principais do produto.
+
+> **Capturas de tela:** as imagens estáticas da landing page e do dashboard ainda não foram adicionadas ao repositório. Para manter esta documentação fiel ao produto, não foram utilizadas imagens ilustrativas ou mockups como se fossem capturas reais.
 
 ## Funcionalidades
 
@@ -49,7 +80,7 @@ O vídeo também está disponível diretamente no repositório em `docs/`.
 - Verificação de disponibilidade do banco de dados.
 - **Idempotência em operações financeiras**, utilizando a chave `Idempotency-Key` para evitar a duplicação de operações em reenvios de requisições.
 
-## Tecnologias
+## Stack tecnológica
 
 | Camada | Tecnologias |
 | --- | --- |
@@ -58,13 +89,37 @@ O vídeo também está disponível diretamente no repositório em `docs/`.
 | Persistência | PostgreSQL, Prisma ORM 7, driver `pg` |
 | Autenticação e segurança | JWT, bcryptjs, express-rate-limit |
 | E-mail e documentos | Nodemailer, PDFKit |
-| Qualidade | Vitest, Testing Library, Jest, Supertest |
-| Infraestrutura | Vercel (front-end), Railway (API e serviços de back-end) |
+| Testes | Vitest, Testing Library, Jest, Supertest |
+| Infraestrutura | Vercel, Railway e Neon |
 
-## Arquitetura do repositório
+## Arquitetura Full Stack
+
+O front-end React consome a API REST Express. A API concentra autenticação, validações e regras de negócio, enquanto o Prisma gerencia o acesso ao PostgreSQL hospedado no Neon.
+
+```mermaid
+flowchart TB
+    U["Pessoa usuária"] --> B["Navegador"]
+    B --> FE["Frontend · React 19 + TypeScript + Vite"]
+    FE -->|HTTPS · REST · JSON| API["Backend · Node.js + Express 5"]
+    API --> AUTH["Autenticação · JWT"]
+    API --> SVC["Controllers · Services · Middlewares"]
+    SVC --> ORM["Prisma ORM 7"]
+    ORM --> DB[("PostgreSQL · Neon")]
+    SVC --> MAIL["SMTP · Nodemailer"]
+    FE -. "Deploy contínuo" .-> V["Vercel"]
+    API -. "Deploy contínuo" .-> R["Railway"]
+    CI["GitHub Actions · CI"] -. "Build, testes e cobertura" .-> FE
+    CI -.-> API
+```
+
+### Estrutura do repositório
 
 ```text
 -Silver-Bank/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── cd-railway.yml
 ├── backend/
 │   ├── prisma/
 │   │   ├── migrations/
@@ -77,7 +132,6 @@ O vídeo também está disponível diretamente no repositório em `docs/`.
 │   │   ├── routes/
 │   │   ├── services/
 │   │   └── utils/
-│   ├── .env.example
 │   └── package.json
 ├── frontend/
 │   ├── src/
@@ -89,20 +143,50 @@ O vídeo também está disponível diretamente no repositório em `docs/`.
 │   ├── vitest.config.ts
 │   └── package.json
 ├── docs/
-│   └── SilverBank_Apresentacao_Com_Narracao.mp4
+│   ├── SilverBank_Apresentacao_Completa_Com_Narracao.mp4
+│   └── deployment.md
 └── README.md
 ```
 
-O front-end consome a API REST do back-end. O back-end concentra regras de negócio, autenticação, validações e acesso ao PostgreSQL por meio do Prisma.
+## Qualidade, testes e cobertura
 
-## Pré-requisitos
+A integração contínua está configurada em GitHub Actions. O workflow valida o back-end com PostgreSQL, executa testes de integração e inicialização, verifica TypeScript, executa a suíte com cobertura, roda os testes do front-end e gera o build de produção.
 
-- Node.js compatível com as versões utilizadas pelo projeto.
-- npm.
-- PostgreSQL.
-- Git.
+### Última execução validada
+
+| Verificação | Resultado |
+| --- | --- |
+| GitHub Actions — Silver Bank CI | **PASS** |
+| Backend tests and coverage | **PASS** |
+| PostgreSQL integration tests | **PASS** |
+| TypeScript check | **PASS** |
+| Startup migration diagnostics | **PASS** |
+| Frontend tests | **PASS** |
+| Frontend production build | **PASS** |
+
+**Execução:** [GitHub Actions #249](https://github.com/edusilverfit/-Silver-Bank/actions/runs/50202184905) · **Commit:** `cfee5b9` · **Branch:** `main`.
+
+### Cobertura medida pelo CI
+
+Os indicadores abaixo foram calculados a partir dos relatórios de cobertura gerados e armazenados como artefatos dessa execução do workflow.
+
+| Métrica | Front-end | Back-end |
+| --- | ---: | ---: |
+| Lines | **88,07%** | **84,20%** |
+| Functions | **84,57%** | **84,55%** |
+| Branches | **79,11%** | **76,66%** |
+| Statements | Relatório LCOV não expõe total separado | **81,09%** |
+
+Relatórios completos disponíveis nos artefatos da [execução #249](https://github.com/edusilverfit/-Silver-Bank/actions/runs/50202184905). Os percentuais são resultados daquela execução e podem mudar conforme o código evolui.
 
 ## Configuração local
+
+### Pré-requisitos
+
+- Node.js 22 ou superior.
+- npm.
+- PostgreSQL (ou uma instância compatível, como Neon).
+- Git.
 
 ### 1. Clone o repositório
 
@@ -116,15 +200,10 @@ cd -Silver-Bank
 ```bash
 cd backend
 npm install
-```
-
-Crie o arquivo `.env` a partir do modelo:
-
-```bash
 cp .env.example .env
 ```
 
-Preencha as variáveis:
+Preencha as variáveis no arquivo `.env`:
 
 | Variável | Finalidade |
 | --- | --- |
@@ -147,7 +226,7 @@ npx prisma generate --config prisma7.config.ts
 npx prisma migrate deploy --config prisma7.config.ts
 ```
 
-Inicie a API em desenvolvimento:
+Inicie a API:
 
 ```bash
 npm run dev
@@ -164,9 +243,9 @@ cd frontend
 npm install
 ```
 
-A URL da API pode ser configurada pela variável `VITE_API_URL`. Em desenvolvimento, o front-end utiliza `http://localhost:3001/api` como padrão; em produção, utiliza a URL de produção configurada no código.
+A URL da API pode ser configurada pela variável `VITE_API_URL`. Em desenvolvimento, o front-end utiliza `http://localhost:3001/api` como padrão.
 
-Para iniciar o Vite:
+Inicie o Vite:
 
 ```bash
 npm run dev
@@ -178,20 +257,20 @@ A interface ficará disponível, por padrão, em `http://localhost:5173`.
 
 ### Front-end
 
-Execute os comandos dentro de `frontend/`:
+Execute dentro de `frontend/`:
 
 | Comando | Descrição |
 | --- | --- |
 | `npm run dev` | Inicia o servidor de desenvolvimento |
-| `npm run build` | Verifica os tipos TypeScript e gera o build de produção |
+| `npm run build` | Verifica TypeScript e gera o build de produção |
 | `npm run lint` | Executa o Oxlint |
 | `npm run preview` | Serve localmente o build gerado |
 
-A configuração de testes utiliza Vitest, ambiente jsdom e Testing Library.
+Os testes de front-end são executados pelo Vitest no workflow de CI.
 
 ### Back-end
 
-Execute os comandos dentro de `backend/`:
+Execute dentro de `backend/`:
 
 | Comando | Descrição |
 | --- | --- |
@@ -200,25 +279,31 @@ Execute os comandos dentro de `backend/`:
 | `npm start` | Inicia a aplicação |
 | `npm test` | Executa os testes Jest |
 | `npm run test:coverage` | Executa os testes com relatório de cobertura |
-| `npm run test:integration` | Executa o teste de integração de contas |
+| `npm run test:integration` | Executa os testes de integração |
 | `npm run test:startup` | Executa os testes de inicialização |
 | `npm run migrate:deploy` | Aplica migrations pendentes |
 
-## Deploy
+## Deploy e infraestrutura
 
 A arquitetura de publicação utiliza serviços separados:
 
-- **Front-end:** hospedado na Vercel.
-- **Back-end:** hospedado no Railway.
-- **Banco de dados:** PostgreSQL.
+- **Front-end:** Vercel.
+- **API:** Railway.
+- **Banco de dados:** PostgreSQL gerenciado no Neon.
+- **CI:** GitHub Actions.
 
-Configure as variáveis de ambiente correspondentes em cada plataforma. No front-end, defina `VITE_API_URL` com a URL pública da API; no back-end, configure banco, CORS, autenticação e SMTP. Nunca versione arquivos `.env`, tokens, senhas ou credenciais.
+O workflow de CD do Railway está condicionado à conclusão bem-sucedida da CI e à configuração explícita do gate `RAILWAY_CD_ENABLED`. Consulte [docs/deployment.md](docs/deployment.md) para as instruções de configuração e operação.
 
-## Qualidade e decisões técnicas
+Nunca versione arquivos `.env`, tokens, senhas ou credenciais. Variáveis `VITE_*` são incorporadas ao bundle do navegador e não devem conter segredos.
 
-O desenvolvimento inclui testes automatizados no front-end e no back-end, além de refatorações voltadas à separação de responsabilidades e à manutenção do código.
+## Decisões técnicas em destaque
 
-Um cuidado importante está na idempotência das operações financeiras: requisições de depósito, saque, transferência e Pix utilizam uma chave de idempotência, permitindo reconhecer reenvios e impedir que uma mesma solicitação seja processada mais de uma vez.
+- Separação entre interface, API, regras de negócio e persistência.
+- Prisma ORM para modelagem relacional e migrations.
+- JWT para autenticação e bcrypt para hash de senhas.
+- Idempotência nas operações de depósito, saque, transferência e Pix.
+- Testes automatizados e integração contínua com banco PostgreSQL.
+- Deploys separados para front-end e back-end.
 
 ## Objetivos de aprendizado
 
